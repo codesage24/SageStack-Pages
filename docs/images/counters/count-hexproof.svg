@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Hexproof</title>
+  <path d="M16 3 30 28H2Z"/>
+  <path d="M12.6 9h6.8M5.3 22l3.4 6m18-6-3.4 6" stroke-width="1.6"/>
+  <path d="m16 13 1.6 4.2L21 19l-3.4 1.8L16 25l-1.6-4.2L11 19l3.4-1.8Z" fill="black" stroke="none"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="252" viewBox="0 0 180 252" preserveAspectRatio="none">
+  <mask id="letters" maskUnits="userSpaceOnUse" x="-10" y="100" width="200" height="52">
+    <rect x="-10" y="100" width="200" height="52" fill="white"/>
+    <text x="90" y="138" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="34" fill="black">Token</text>
+  </mask>
+  <g color="#555a60">
+    <rect x="-10" y="100" width="200" height="52" transform="rotate(-10 90 126)"
+          fill="currentColor" fill-opacity="0.75" mask="url(#letters)"/>
+    <rect x="2.5" y="2.5" width="175" height="247" rx="8"
+          fill="none" stroke="currentColor" stroke-width="5"/>
+  </g>
+</svg>

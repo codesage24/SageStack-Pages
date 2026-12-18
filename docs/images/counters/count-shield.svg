@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Shield</title>
+  <path fill="black" fill-rule="evenodd"
+        d="M16 3c3 3 7 4 11 4v9c0 6-5 11-11 14C10 27 5 22 5 16V7c4 0 8-1 11-4z
+           M16 9v14c4-3 6-6 6-10v-2c-2 0-4-1-6-2z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <title>Reach</title>
+  <path d="M9 2 5 16l4 14" stroke-width="1.5"/>
+  <path d="M9 2c0 4 4 5 7 7 2 2 3 4 3 7s-1 5-3 7c-3 2-7 3-7 7" stroke-width="2.5"/>
+  <path d="M5 16h21M2 13l3 3-3 3"/>
+  <path d="m30 16-7-4 1.5 4-1.5 4z" fill="black" stroke-width="1"/>
+</svg>

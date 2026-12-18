@@ -1,0 +1,959 @@
+import "../../js/konva.min.js";
+
+import { showMenu, hideMenu } from "../../js/contextMenu.js";
+import { playmatEffects } from "../../js/playmatEffects.js";
+import { createBattlefieldSelection } from "../../js/battlefieldSelection.js";
+import { registerTargetField } from "./GameTable.razor.js";
+
+const zoneMenus = {
+    battlefield: ["Permanent", ["Destroy", "graveyard"], ["Exile", "exile"], ["Put on top of library", "library"], ["Put on bottom of library", "library", true]],
+    hand: [
+        "Hand",
+        ["Play", "battlefield", false, "P"],
+        ["Play face down", "playFaceDown", false, "F"],
+        null,
+        ["Discard", "graveyard", false, "D"],
+        ["Exile", "exile", false, "E"],
+        ["Put on top of library", "library", false, "T"],
+        ["Put on bottom of library", "library", true, "B"],
+        null,
+        ["Reveal", "setHandRevealed", false, "R"]
+    ],
+    library: [
+        "Library",
+        ["Draw", "hand", false, "D"],
+        ["Mill", "graveyard", false, "M"],
+        ["Exile Top", "exile", false, "E"],
+        null,
+        ["View Top X", "viewLibrary", false, "V"],
+        ["View All", "viewAll"],
+        ["Reveal Top", "revealTop"],
+        null,
+        ["Shuffle", "shuffle", false, "S"]
+    ],
+    graveyard: ["Graveyard", ["Return to hand", "hand"], ["Return to battlefield", "battlefield"], ["Exile", "exile"], ["Put on top of library", "library"]],
+    exile: ["Exile", ["Play from exile", "battlefield"], ["Return to hand", "hand"], ["Put into graveyard", "graveyard"]],
+    "command zone": ["Commander", ["Play commander", "battlefield"], ["Move to hand", "hand"]]
+};
+
+function showsTopCardOnly(zone) {
+    return zone === "library" || zone === "graveyard" || zone === "exile";
+}
+
+function onAdjust(node, adjust) {
+    node.addName("adjust-control");
+    node.on("mousedown touchstart pointerdown", event => { event.cancelBubble = true; });
+    node.on("click tap contextmenu", event => {
+        event.cancelBubble = true;
+        if (event.type === "contextmenu") {
+            event.evt.preventDefault();
+            event.evt.stopPropagation();
+            return adjust(-1);
+        }
+        if (event.evt.button == null || event.evt.button === 0) { return adjust(1); }
+    });
+}
+
+function counterIcons(K, entries, cardWidth, maxHeight, iconUrls, image, changeCounter) {
+    if (!entries.length) { return null; }
+    const group = new K.Group();
+    const size = Math.max(15, cardWidth * .23);
+    const labels = entries.map(([, count]) => new K.Text({ text: String(count), fontSize: size * .7,
+        fontStyle: "bold", fill: "#fff", align: "center", verticalAlign: "middle", listening: false }));
+    const countWidth = Math.max(size * .8, ...labels.map(label => label.width() + 4));
+    const cellWidth = size + countWidth;
+    const gap = 2;
+    // Pack short rows across the card before shrinking a crowded group of counters.
+    const columns = Math.min(entries.length, Math.max(1, Math.floor((cardWidth - 4 + gap) / (cellWidth + gap))));
+    const width = columns * (cellWidth + gap) - gap;
+    const height = Math.ceil(entries.length / columns) * (size + gap) - gap;
+    entries.forEach(([kind], index) => {
+        const x = (index % columns) * (cellWidth + gap);
+        const y = Math.floor(index / columns) * (size + gap);
+        const badge = new K.Rect({ x, y, width: cellWidth, height: size, cornerRadius: 3, fill: "#292134", stroke: "#ddcef0", strokeWidth: 1,
+            counterTitle: kind + " counter" });
+        group.add(badge);
+        if (changeCounter) {
+            onAdjust(badge, change => changeCounter(kind, change < 0));
+        }
+        group.add(new K.Rect({ x, y, width: size, height: size, cornerRadius: [3, 0, 0, 3], fill: "#f3edf9", listening: false }));
+        const url = iconUrls.get(kind);
+        const art = url && image(url);
+        if (art) {
+            group.add(new K.Image({ x: x + 1, y: y + 1, width: size - 2, height: size - 2, image: art, listening: false }));
+        } else {
+            group.add(new K.Text({ x, y, width: size, height: size, text: kind.slice(0, 2), fontSize: size * .6,
+                align: "center", verticalAlign: "middle", fill: "#211a2c", listening: false }));
+        }
+        labels[index].setAttrs({ x: x + size, y, width: countWidth, height: size });
+        group.add(labels[index]);
+    });
+    const scale = Math.min(1, (cardWidth - 4) / width, maxHeight / height);
+    group.scale({ x: scale, y: scale });
+    return group;
+}
+
+function isIconCounter(kind) {
+    return kind !== "Count" && kind !== "+1/+1" && kind !== "-1/-1";
+}
+
+function counterBadges(K, entries, cardWidth, maxHeight, changeCounter) {
+    if (!entries.length) { return null; }
+    const stack = new K.Group({ listening: !!changeCounter });
+    const fontSize = Math.max(10, cardWidth * .16);
+    const rows = entries.map(([kind, count]) => ({
+        type: new K.Text({ text: kind, fontSize, padding: 3, fill: "#fff", listening: false }),
+        count: new K.Text({ text: String(count), fontSize, padding: 3, fontStyle: "bold", align: "center", fill: "#241a30", listening: false })
+    }));
+    const typeWidth = Math.max(...rows.map(row => row.type.width()));
+    const countWidth = Math.max(fontSize * 1.5, ...rows.map(row => row.count.width()));
+    const width = typeWidth + countWidth;
+    const rowHeight = rows[0].type.height();
+    const height = rows.length * (rowHeight + 2) - 2;
+    for (const [index, row] of rows.entries()) {
+        const y = index * (rowHeight + 2);
+        const badge = new K.Rect({ y, width, height: rowHeight, fill: "#211a2c", stroke: "#c7b0e7", strokeWidth: 1, cornerRadius: 3 });
+        stack.add(badge);
+        stack.add(new K.Rect({ x: typeWidth, y, width: countWidth, height: rowHeight, fill: "#ddcef0", cornerRadius: [0, 3, 3, 0], listening: false }));
+        if (changeCounter) {
+            onAdjust(badge, change => changeCounter(entries[index][0], change < 0));
+        }
+        row.type.y(y);
+        row.count.setAttrs({ x: typeWidth, y, width: countWidth });
+        stack.add(row.type, row.count);
+    }
+    const scale = Math.min(1, (cardWidth - 4) / width, maxHeight / height);
+    stack.setAttrs({ width, height, scaleX: scale, scaleY: scale });
+    return stack;
+}
+
+// Each Konva stage owns its own coordinate system. Register its battlefield hit test for cross-stage drops.
+const battlefieldTargets = new WeakMap();
+
+export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
+    const K = globalThis.Konva;
+    const stage = new K.Stage({ container: host, width: 1, height: 1 });
+    const layer = new K.Layer();
+    stage.add(layer);
+    const seat = host.closest(".zone");
+    const permanents = new Map();
+    const targeting = registerTargetField(seat, stage, layer, permanents);
+    const ghost = seat.querySelector(".transfer-preview");
+    let highlightedSeat;
+    function clearTransferPreview() {
+        highlightedSeat?.classList.remove("control-drop-target");
+        highlightedSeat = null;
+        if (ghost.matches(":popover-open")) { ghost.hidePopover(); }
+    }
+    function opponentDrop(event) {
+        const point = event?.changedTouches?.[0] ?? event;
+        if (!Number.isFinite(point?.clientX) || !Number.isFinite(point?.clientY)) { return null; }
+        const hit = document.elementFromPoint(point.clientX, point.clientY);
+        const target = hit?.closest(".zone");
+        if (!target || target === seat || target.closest(".game-table") !== seat.closest(".game-table") ||
+            hit.closest("button, .life-tracker, .table-context-menu")) { return null; }
+        return battlefieldTargets.get(target)?.(point.clientX, point.clientY);
+    }
+    const images = new Map();
+    const iconUrls = new Map(counterTypes.filter(isIconCounter)
+        .map(kind => [kind, "images/counters/count-" + kind.toLowerCase().replaceAll(" ", "-") + ".svg"]));
+    let state, signature, dragging = false, sending = false, disposed = false;
+
+    function updateCursor(target) {
+        if (dragging) { return; }
+        const title = target?.getAttr("counterTitle") ?? "";
+        if (stage.content.title !== title) { stage.content.title = title; }
+        const card = target?.findAncestor(".field-card");
+        if (!card?.draggable() || state?.busy || sending) {
+            host.style.cursor = "";
+        } else {
+            host.style.cursor = target.hasName("adjust-control") ? "pointer" : "grab";
+        }
+    }
+    stage.on("mouseover mousemove", event => updateCursor(event.target));
+    stage.on("mouseleave", () => updateCursor(null));
+
+    // Block new drags during a save without changing Konva attributes, which repaint the layer.
+    const pressEvents = ["pointerdown", "mousedown", "touchstart"];
+    function guardPress(event) {
+        if (state?.busy || sending) { event.stopPropagation(); }
+    }
+    for (const type of pressEvents) { host.addEventListener(type, guardPress, true); }
+
+    let selection;
+    const multiSelect = createBattlefieldSelection(host, stage, layer, permanents,
+        () => state?.own && !state.busy && !sending && !dragging,
+        (x, y) => battlefieldTargets.get(seat)?.(x, y));
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    stage.on("click", ({ target, evt }) => {
+        const effect = playmatEffects.get(seat.dataset.playmat);
+        if (!effect || multiSelect.boxed || target !== stage || evt.button !== 0 || !state?.own || state.busy || sending || reducedMotion.matches) { return; }
+        const { clientX, clientY } = evt;
+        if (!battlefieldTargets.get(seat)?.(clientX, clientY)) { return; }
+        const badge = seat.querySelector(".player-badge").getBoundingClientRect();
+        if (clientX >= badge.left && clientX < badge.right && clientY >= badge.top && clientY < badge.bottom) { return; }
+        effect(host, stage.getPointerPosition());
+    });
+    const rotations = new Map();
+    let handEntries = [];
+    const slides = new Map();
+    let frame = 0;
+
+    const previewArt = cardPreview.querySelector("img");
+    const relatedPreview = seat.closest(".game-table").querySelector(".related-token-preview");
+    const tokenImages = new Map();
+    let previewButton;
+
+    function clearTokenPreview(button = previewButton) {
+        if (!previewButton || button !== previewButton) { return; }
+        previewButton = null;
+        relatedPreview.hidden = true;
+    }
+
+    async function loadTokenImage(id) {
+        const url = await receiver.invokeMethodAsync("GetTokenPreviewImage", id);
+        if (!url) { return null; }
+        const art = new Image();
+        art.alt = "";
+        art.src = url;
+        await art.decode();
+        return art;
+    }
+
+    async function previewToken(button, id) {
+        if (button === previewButton) { return; }
+        clearTokenPreview();
+        previewButton = button;
+        if (!tokenImages.has(id)) {
+            const request = loadTokenImage(id).catch(() => null).then(art => {
+                if (!art) { tokenImages.delete(id); }
+                return art;
+            });
+            tokenImages.set(id, request);
+        }
+        const art = await tokenImages.get(id);
+        if (art && previewButton === button && cardMenu.matches(":popover-open")) {
+            relatedPreview.replaceChildren(art);
+            relatedPreview.hidden = false;
+        }
+    }
+
+    function menuToggling(event) {
+        if (event.newState === "closed") { clearTokenPreview(); }
+    }
+    cardMenu.addEventListener("beforetoggle", menuToggling);
+
+    function updatePreview(url, isToken = false) {
+        if (!url || dragging || cardMenu.matches(":popover-open")) {
+            if (cardPreview.matches(":popover-open")) { cardPreview.hidePopover(); }
+            return;
+        }
+        if (previewArt.getAttribute("src") !== url) { previewArt.src = url; }
+        cardPreview.classList.toggle("token-preview", !!isToken);
+        if (!cardPreview.matches(":popover-open")) { cardPreview.showPopover(); }
+    }
+
+    function easedValue(turn, now) {
+        const remaining = 1 - Math.min(1, Math.max(0, (now - turn.start) / 180));
+        return turn.to + (turn.from - turn.to) * remaining ** 3;
+    }
+
+    function animateCards(now) {
+        frame = 0;
+        for (const turn of rotations.values()) {
+            if (turn.from === turn.to) { continue; }
+            const angle = reducedMotion.matches ? turn.to : easedValue(turn, now);
+            turn.group.rotation(angle);
+            if (angle === turn.to) {
+                turn.from = turn.to;
+            } else if (!frame) {
+                frame = requestAnimationFrame(animateCards);
+            }
+        }
+        for (const [group, slide] of slides) {
+            const x = reducedMotion.matches ? slide.to : easedValue(slide, now);
+            group.x(x);
+            if (x === slide.to) { slides.delete(group); }
+        }
+        if (slides.size && !frame) { frame = requestAnimationFrame(animateCards); }
+    }
+
+    function available(card, zone) {
+        return state.own && !state.busy && !sending && !dragging &&
+            state.cards.some(c => c.id === card.id && c.zone === zone &&
+                (zone !== "battlefield" || c.tapped === card.tapped) && (zone !== "hand" || c.handRevealed === card.handRevealed)) &&
+            (!showsTopCardOnly(zone) || state.cards.filter(c => c.zone === zone).at(-1)?.id === card.id);
+    }
+
+    function selectedIdsForTap(card) {
+        return multiSelect.ids.size > 1 && multiSelect.ids.has(card.id) ? [...multiSelect.ids] : null;
+    }
+
+    function toggleTap(card) {
+        if (available(card, "battlefield")) {
+            return submit("SetTapped", card.id, !card.tapped, selectedIdsForTap(card));
+        }
+    }
+
+    function hoveringLibrary(pile, pointer) {
+        if (pile.matches(":hover")) { return true; }
+        if (!pointer || !stage.content.matches(":hover")) { return false; }
+        const canvas = stage.content.getBoundingClientRect();
+        const x = canvas.left + pointer.x * canvas.width / stage.width();
+        const y = canvas.top + pointer.y * canvas.height / stage.height();
+        const bounds = pile.getBoundingClientRect();
+        return x >= bounds.left && x < bounds.right && y >= bounds.top && y < bounds.bottom;
+    }
+
+    function onCardShortcut(event) {
+        const key = event.key.toUpperCase();
+        const matchesKey = action => Array.isArray(action) && action[3] === key;
+        const libraryAction = zoneMenus.library.find(matchesKey);
+        const handAction = zoneMenus.hand.find(matchesKey);
+        if ((!libraryAction && !handAction) || event.repeat || event.isComposing || event.defaultPrevented ||
+            event.ctrlKey || event.altKey || event.metaKey || !state?.own || state.busy || sending || dragging ||
+            multiSelect.drawing || event.target.isContentEditable ||
+            event.target.closest?.("input, textarea, select") || seat.closest("[data-targeting]") ||
+            document.querySelector("dialog[open], .table-context-menu:popover-open")) { return; }
+
+        const pointer = stage.getPointersPositions()[0];
+        const pile = seat.querySelector('[data-zone="library"]');
+        if (libraryAction && hoveringLibrary(pile, pointer)) {
+            const top = state.cards.findLast(card => card.zone === "library");
+            if (top) {
+                event.preventDefault();
+                if (libraryAction[1] === "viewLibrary") { return receiver.invokeMethodAsync("OpenLibrary", false); }
+                if (libraryAction[1] === "shuffle") { return submit("ShuffleLibrary"); }
+                return submit("Drop", top.id, "library", libraryAction[1], 0.5, 0.5, false, false);
+            }
+            if (key === "D") {
+                const draw = pile.querySelector(".draw-empty:enabled");
+                if (draw) { event.preventDefault(); draw.click(); }
+            }
+            return;
+        }
+        if (!stage.content.matches(":hover")) { return; }
+        const group = pointer && layer.getIntersection(pointer)?.findAncestor(".field-card");
+        const handId = group?.getAttr("handCardId");
+        if (handId && handAction) {
+            const card = state.cards.find(c => c.id === handId);
+            if (card && available(card, "hand")) {
+                event.preventDefault();
+                return moveOrReveal(card, "hand", handAction[1], handAction[2]);
+            }
+            return;
+        }
+        if (key !== "T" && key !== "R") { return; }
+        const id = group?.getAttr("permanentId");
+        if (!id) { return; }
+        const card = state.cards.find(c => c.id === id);
+        if (!card || !available(card, "battlefield")) { return; }
+        event.preventDefault();
+        if (key === "R") {
+            updatePreview(null);
+            targeting.begin(card.id);
+        } else {
+            toggleTap(card);
+        }
+    }
+    document.addEventListener("keydown", onCardShortcut);
+
+    function moveOrReveal(card, zone, destination, libraryBottom) {
+        if (destination === "setHandRevealed") { return submit("SetHandRevealed", card.id, !card.handRevealed); }
+        const faceDown = destination === "playFaceDown";
+        return submit("Drop", card.id, zone, faceDown ? "battlefield" : destination, 0.5, 0.5, libraryBottom, faceDown);
+    }
+
+    function openCustomCounter(id) {
+        const dialog = seat.querySelector(".custom-counter");
+        const form = dialog.querySelector("form");
+        form.reset();
+        form.onsubmit = event => {
+            if (event.submitter?.value === "cancel") { return; }
+            const card = state.cards.find(c => c.id === id);
+            if (!card || !available(card, "battlefield")) { return; }
+            const label = form.elements.namedItem("label").value.trim();
+            const existing = [...counterTypes, ...Object.keys(card.counters ?? {})]
+                .find(kind => kind.toLowerCase() === label.toLowerCase());
+            submit("ChangeCardCounter", id, existing ?? label, false);
+        };
+        dialog.showModal();
+    }
+
+    function openCardMenu(event, card, zone, submenu = null) {
+        event.evt.preventDefault();
+        event.evt.stopPropagation();
+        if (!available(card, zone)) { return; }
+        clearTokenPreview();
+        updatePreview(null);
+        const tokens = zone === "battlefield" && !card.faceDown ? card.relatedTokens ?? [] : [];
+        const tapIds = selectedIdsForTap(card);
+        const recipients = Array.from(seat.closest(".game-table").querySelectorAll(".seat-rail [data-transferable]"))
+            .filter(entry => entry.dataset.previewSeat !== host.dataset.playerId);
+        let [title, ...actions] = zoneMenus[zone];
+        if (submenu === "chooseController") {
+            title = "Give control to";
+            actions = [["< Back", "back"], ...recipients.map(entry => [entry.dataset.playerName, "giveControl", entry.dataset.previewSeat])];
+        } else if (submenu === "chooseCounter") {
+            title = "Add Counter";
+            actions = [["‹ Back", "back"], ["Custom", "customCounter"], ...counterTypes.map(kind => [kind, "counter"])];
+        } else if (submenu === "chooseRelated") {
+            title = "Create related token";
+            actions = [["‹ Back", "back"], ...tokens.map(token => {
+                const sameName = tokens.filter(other => other.name === token.name);
+                let label = token.name;
+                if (sameName.length > 1) {
+                    label += " · " + token.type;
+                    if (sameName.filter(other => other.type === token.type).length > 1) {
+                        label += " · " + token.id.slice(0, 8);
+                    }
+                }
+                return [label, "relatedToken", token.id];
+            })];
+        } else if (zone === "battlefield") {
+            actions.unshift(
+                [(card.tapped ? "Untap" : "Tap") + (tapIds ? " selected cards" : ""), "toggleTap", false, "T"],
+                ["Target", "target", false, "R"],
+                ...(targeting.hasTargets(card.id) ? [["Clear Targets", "clearTargets"]] : []),
+                ...(card.faceDown ? [["Turn face up", "turnFaceUp"]] : []),
+                null,
+                ...(!card.displayPower || !card.displayToughness ? [["Add Power/Toughness", "addStats"]] : []),
+                ["Add Counter", "chooseCounter"],
+                ...(Object.values(card.counters ?? {}).some(count => count > 0) ? [["Clear all counters", "clearCounters"]] : []),
+                null,
+                ["Create token copy", "createToken"],
+                ...(tokens.length ? [["Create related token", "chooseRelated"]] : [])
+            );
+            if (!card.faceDown && card.backImage) {
+                actions.push(["Flip card", "flipCard"]);
+            }
+        }
+        if (!submenu && recipients.length) { actions.push(null, ["Give control to", "chooseController"]); }
+        selection = { card, zone };
+        cardMenu.setAttribute("aria-label", title + " card actions");
+        const heading = document.createElement("strong");
+        heading.textContent = title;
+        cardMenu.replaceChildren(heading);
+        const counterList = submenu === "chooseCounter" ? document.createElement("div") : null;
+        for (const action of actions) {
+            if (action === null) {
+                cardMenu.append(document.createElement("hr"));
+                continue;
+            }
+            const [label, destination, value = false, key] = action;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = destination === "setHandRevealed" && card.handRevealed ? "Hide" : label;
+            if (key) {
+                button.setAttribute("aria-keyshortcuts", key);
+                const shortcut = document.createElement("kbd");
+                shortcut.textContent = key;
+                shortcut.setAttribute("aria-hidden", "true");
+                button.append(shortcut);
+            }
+            if (destination === "relatedToken") {
+                button.onpointerenter = button.onfocus = () => previewToken(button, value);
+                button.onpointerleave = button.onblur = () => clearTokenPreview(button);
+            }
+            if (destination === "counter" && iconUrls.has(label)) {
+                const icon = document.createElement("img");
+                icon.src = iconUrls.get(label);
+                icon.alt = "";
+                button.title = label + " counter";
+                icon.className = "counter-icon";
+                button.prepend(icon);
+            }
+            if (destination === "chooseCounter" || destination === "chooseRelated" || destination === "chooseController") {
+                button.className = "submenu-trigger";
+                button.dataset.submenu = destination;
+            }
+            button.onclick = () => {
+                if (button.dataset.submenu || destination === "back") {
+                    openCardMenu(event, card, zone, button.dataset.submenu);
+                    if (destination === "back") { cardMenu.querySelector(`[data-submenu="${submenu}"]`)?.focus(); }
+                    return;
+                }
+                hideMenu(cardMenu);
+                if (available(card, zone)) {
+                    if (destination === "target") { return targeting.begin(card.id, event.evt.clientX, event.evt.clientY); }
+                    if (destination === "giveControl") { return submit("GiveControl", card.id, zone, value, .5, .5); }
+                    if (destination === "clearTargets") { return submit("ClearTargets", card.id); }
+                    if (destination === "turnFaceUp") { return submit("TurnFaceUp", card.id); }
+                    if (destination === "addStats") { return submit("AddPowerToughness", card.id); }
+                    if (destination === "customCounter") { return openCustomCounter(card.id); }
+                    if (destination === "counter") { return submit("ChangeCardCounter", card.id, label, false); }
+                    if (destination === "clearCounters") { return submit("ClearCardCounters", card.id); }
+                    if (destination === "viewLibrary" || destination === "viewAll") {
+                        return receiver.invokeMethodAsync("OpenLibrary", destination === "viewAll");
+                    }
+                    if (destination === "revealTop") { return submit("RevealTop", card.id); }
+                    if (destination === "shuffle") { return submit("ShuffleLibrary"); }
+                    if (destination === "toggleTap") { return toggleTap(card); }
+                    if (destination === "createToken") { return submit("CreateToken", card.id); }
+                    if (destination === "relatedToken") { return submit("CreateRelatedToken", card.id, value); }
+                    if (destination === "flipCard") { return submit("FlipCard", card.id, !card.flipped); }
+                    return moveOrReveal(card, zone, destination, value);
+                }
+            };
+            (counterList && destination !== "back" ? counterList : cardMenu).append(button);
+            if (destination === "chooseRelated" || (destination === "createToken" && !tokens.length)) {
+                cardMenu.append(document.createElement("hr"));
+            }
+        }
+        if (counterList) {
+            counterList.className = "counter-list";
+            cardMenu.append(counterList);
+        }
+        showMenu(cardMenu, event.evt.clientX, event.evt.clientY);
+    }
+
+    function image(url) {
+        if (!images.has(url)) {
+            const img = new Image();
+            img.onload = render;
+            img.src = url;
+            images.set(url, img);
+        }
+        const img = images.get(url);
+        return img.complete && img.naturalWidth ? img : null;
+    }
+
+    async function submit(method, ...args) {
+        if (sending || disposed) { return; }
+        sending = true;
+        updatePreview(null);
+        layer.listening(false);
+        try {
+            await receiver.invokeMethodAsync(method, ...args);
+        } finally {
+            sending = false;
+            if (!disposed) { layer.listening(true); render(); }
+        }
+    }
+
+    function render() {
+        if (!state || disposed || dragging || sending) { return; }
+        const width = host.clientWidth, height = host.clientHeight;
+        if (!width || !height) { return; }
+        stage.size({ width, height });
+        const canvas = stage.content.getBoundingClientRect();
+        if (!canvas.width || !canvas.height) { return; }
+        function rect(element) {
+            const r = element.getBoundingClientRect();
+            return { x: (r.left - canvas.left) * width / canvas.width, y: (r.top - canvas.top) * height / canvas.height,
+                width: r.width * width / canvas.width, height: r.height * height / canvas.height };
+        }
+        const zones = new Map(Array.from(seat.querySelectorAll(".card-zone"), el => [el.dataset.zone, rect(el)]));
+        const pile = seat.querySelector('[data-zone="library"]');
+        if (!pile) { return; }
+        const handOffsets = new Map(handEntries.map(entry => [entry.key, entry.group.x() - entry.center]));
+        handEntries = [];
+        slides.clear();
+        layer.destroyChildren();
+        permanents.clear();
+        // Anchor permanents to the same DOM layout as the piles, including during a canvas resize.
+        const tray = seat.querySelector(".card-zones");
+        const trayBounds = rect(tray);
+        const padding = getComputedStyle(seat);
+        const left = trayBounds.x - parseFloat(padding.paddingLeft) + 6;
+        const right = trayBounds.x + trayBounds.width + parseFloat(padding.paddingRight) - 6;
+        const top = 6;
+        const board = { x: left, y: top, width: Math.max(1, right - left), height: Math.max(1, zones.get("hand").y - top) };
+        zones.set("battlefield", board);
+        function dropZone(event) {
+            const point = event?.changedTouches?.[0] ?? event;
+            if (!Number.isFinite(point?.clientX) || !Number.isFinite(point?.clientY)) { return null; }
+            const bounds = stage.content.getBoundingClientRect();
+            const x = (point.clientX - bounds.left) * width / bounds.width;
+            const y = (point.clientY - bounds.top) * height / bounds.height;
+            return Array.from(zones).find(([, r]) =>
+                x >= r.x && y >= r.y && x < r.x + r.width && y < r.y + r.height);
+        }
+        // The pile's CSS content box is the card slot, inside its dashed border and padding.
+        const slot = getComputedStyle(pile);
+        const w = parseFloat(slot.width), h = parseFloat(slot.height);
+        battlefieldTargets.set(seat, (clientX, clientY) => {
+            if (host.dataset.conceded === "true") { return null; }
+            const bounds = stage.content.getBoundingClientRect();
+            if (!bounds.width || !bounds.height) { return null; }
+            const x = (clientX - bounds.left) * width / bounds.width - board.x;
+            const y = (clientY - bounds.top) * height / bounds.height - board.y;
+            if (x < 0 || y < 0 || x >= board.width || y >= board.height) { return null; }
+            const fraction = (offset, span) => Math.max(0, Math.min(1, offset / Math.max(1, span)));
+            return { seat, id: host.dataset.playerId, clientX, clientY, w: w * bounds.width / width, h: h * bounds.height / height,
+                x: fraction(x - w / 2, board.width - w), y: fraction(y - h / 2, board.height - h) };
+        });
+        const outline = new K.Rect({ width: w, height: h, offsetX: w / 2, offsetY: h / 2,
+            cornerRadius: 5, stroke: "#fff", strokeWidth: 3, listening: false, visible: false });
+        layer.add(outline);
+        let highlighted;
+        function highlight(group) {
+            updatePreview(group.getAttr("previewUrl"), group.getAttr("isToken"));
+            highlighted = group;
+            outline.position(group.position());
+            outline.rotation(group.rotation());
+            outline.moveToTop();
+            outline.show();
+        }
+        function spreadHand(active, pointerX, dragged) {
+            const index = handEntries.indexOf(active);
+            let handOffset = 0;
+            if (active && pointerX != null) {
+                // Keep the pointer on the chosen card when switching to a displaced neighbor.
+                const reach = Math.max(0, w / 2 - 2);
+                const center = Math.max(pointerX - reach, Math.min(active.center, pointerX + reach));
+                handOffset = Math.max(active.left, Math.min(center, active.right)) - active.center;
+            }
+            const focusX = active ? active.center + handOffset : 0;
+            for (const [i, entry] of handEntries.entries()) {
+                if (entry === dragged) { continue; }
+                let x = entry === active ? focusX : entry.center;
+                if (index >= 0 && i !== index) {
+                    const distance = Math.abs(i - index);
+                    const gap = w + 5;
+                    // Compress the remaining stack toward the edge in a crowded hand.
+                    const sideCount = i < index ? index : handEntries.length - index - 1;
+                    const room = i < index ? focusX - entry.left : entry.right - focusX;
+                    const step = Math.min(entry.step, Math.max(0, room - gap) / Math.max(1, sideCount - 1));
+                    x = focusX + Math.sign(i - index) * (gap + (distance - 1) * step);
+                }
+                const group = entry.group;
+                if (reducedMotion.matches || x === group.x()) {
+                    slides.delete(group);
+                    group.x(x);
+                } else if (slides.get(group)?.to !== x) {
+                    slides.set(group, { from: group.x(), to: x, start: performance.now() });
+                    if (!frame) { frame = requestAnimationFrame(animateCards); }
+                }
+            }
+        }
+        const { cards, own, back, hand, library } = state;
+        const battlefieldIds = new Set(cards.filter(c => c.zone === "battlefield").map(c => c.id));
+        for (const id of multiSelect.ids) {
+            if (!own || !battlefieldIds.has(id)) { multiSelect.ids.delete(id); }
+        }
+        function normalizedPosition(group) {
+            const fraction = (offset, span) => Math.max(0, Math.min(1, offset / Math.max(1, span)));
+            return { x: fraction(group.x() - w / 2 - board.x, board.width - w),
+                y: fraction(group.y() - h / 2 - board.y, board.height - h) };
+        }
+        for (const id of rotations.keys()) {
+            if (!battlefieldIds.has(id)) { rotations.delete(id); }
+        }
+        const now = performance.now();
+        for (const [zone, area] of zones) {
+            let visible = cards.filter(c => c.zone === zone);
+            if (!own && zone === "hand") {
+                const backs = Math.max(0, Math.min(hand, 40) - visible.length);
+                visible = [...Array.from({ length: backs }, () => ({})), ...visible];
+            } else if (!own && zone === "library" && library && !visible.length) {
+                visible = [{}];
+            }
+            if (showsTopCardOnly(zone)) { visible = visible.slice(-1); }
+            const commanderStep = zone === "command zone" ? w + parseFloat(slot.paddingLeft) : 0;
+            const inHand = zone === "hand";
+            const handStep = Math.min(w * 0.8, Math.max(0, area.width - w - 8) / Math.max(1, visible.length - 1));
+            const handStart = area.x + (area.width - w - handStep * (visible.length - 1)) / 2;
+            const handGroup = inHand ? new K.Group({ clipX: area.x, clipY: area.y, clipWidth: area.width, clipHeight: area.height }) : null;
+            if (handGroup) { layer.add(handGroup); }
+            visible.forEach((card, index) => {
+                const onBoard = zone === "battlefield";
+                const pileX = area.x + (area.width - w) / 2 + (index - (visible.length - 1) / 2) * commanderStep;
+                const x = onBoard ? area.x + card.x * Math.max(0, area.width - w) : inHand ? handStart + index * handStep : pileX;
+                const y = onBoard ? area.y + card.y * Math.max(0, area.height - h) : area.y + (area.height - h) / 2;
+                const tapped = onBoard && card.tapped;
+                const halfWidth = (tapped ? h : w) / 2;
+                const halfHeight = (tapped ? w : h) / 2;
+                const counters = onBoard ? Object.entries(card.counters ?? {}) : [];
+                const labeledCounters = counters.filter(([kind]) => kind !== "Count" && !iconUrls.has(kind));
+                const changeCounter = onBoard && own && card.id ? (kind, remove) => {
+                    if (available(card, zone)) { return submit("ChangeCardCounter", card.id, kind, remove); }
+                } : null;
+                const below = counterBadges(K, labeledCounters, w, h * .55, changeCounter);
+                const footerHeight = below ? 3 + below.height() * below.scaleY() : 0;
+                const centerX = Math.max(area.x + halfWidth, Math.min(x + w / 2, area.x + area.width - halfWidth));
+                const centerY = Math.max(area.y + halfHeight, Math.min(y + h / 2, area.y + area.height - halfHeight - footerHeight));
+                const movable = own && !!card.id;
+                const group = new K.Group({ name: "field-card", x: centerX, y: centerY, offsetX: w / 2, offsetY: h / 2,
+                    rotation: tapped ? 90 : 0, draggable: movable });
+                (handGroup ?? layer).add(group);
+                let handEntry;
+                if (inHand) {
+                    group.setAttr("handCardId", card.id);
+                    handEntry = { group, center: centerX, step: handStep, left: area.x + w / 2 + 4,
+                        right: area.x + area.width - w / 2 - 4, key: card.id ?? index };
+                    handEntries.push(handEntry);
+                    group.x(centerX + (handOffsets.get(handEntry.key) ?? 0));
+                    group.on("xChange", () => {
+                        if (highlighted === group) { outline.x(group.x()); }
+                    });
+                }
+                if (onBoard) {
+                    group.setAttr("permanentId", card.id);
+                    group.setAttr("moveLimits", {
+                        left: Math.min(centerX, area.x + Math.max(w / 2, halfWidth)),
+                        right: Math.max(centerX, area.x + area.width - Math.max(w / 2, halfWidth)),
+                        top: Math.min(centerY, area.y + Math.max(h / 2, halfHeight)),
+                        bottom: Math.max(centerY, area.y + area.height - Math.max(h / 2, halfHeight + footerHeight))
+                    });
+                    permanents.set(card.id, group);
+                    const target = tapped ? 90 : 0;
+                    const turn = rotations.get(card.id) ?? { from: target, to: target, start: now };
+                    if (turn.to !== target) {
+                        turn.from = easedValue(turn, now);
+                        turn.start = now;
+                        turn.to = target;
+                    }
+                    if (reducedMotion.matches) { turn.from = target; }
+                    turn.group = group;
+                    rotations.set(card.id, turn);
+                    group.rotation(easedValue(turn, now));
+                    group.on("rotationChange", () => {
+                        if (highlighted === group) { outline.rotation(group.rotation()); }
+                    });
+                    if (turn.from !== target && !frame) { frame = requestAnimationFrame(animateCards); }
+                }
+                group.add(new K.Rect({ width: w, height: h, cornerRadius: 5, fill: "#292035", stroke: "#c7b0e7",
+                    strokeWidth: 1, strokeEnabled: !(onBoard && card.isToken) }));
+                const face = card.flipped ? card.backImage : card.image;
+                const url = card.faceDown ? back : face || (!card.name && back);
+                const art = url && image(url);
+                if (art) {
+                    if (!card.faceDown && face && (own || !inHand || card.handRevealed)) {
+                        group.setAttr("previewUrl", face);
+                        group.setAttr("isToken", onBoard && card.isToken);
+                    }
+                    group.add(new K.Image({ image: art, width: w, height: h, cornerRadius: 4, listening: false }));
+                } else {
+                    group.add(new K.Text({ text: card.faceDown ? "Face down" : card.name || "SageStack", width: w, height: h, padding: 4,
+                        fontSize: Math.max(9, w / 6), fill: "#fff", align: "center", verticalAlign: "middle", listening: false }));
+                }
+                if (own && inHand && card.handRevealed) {
+                    group.add(new K.Rect({ x: 1, y: 1, width: w - 2, height: h - 2, cornerRadius: 4,
+                        stroke: "#f4c65e", strokeWidth: 2, listening: false }));
+                }
+                if (onBoard && card.isToken) {
+                    const banner = image("images/token-banner.svg");
+                    if (banner) {
+                        group.add(new K.Image({ image: banner, width: w, height: h, listening: false }));
+                    }
+                }
+                const above = counterIcons(K, counters.filter(([kind]) => iconUrls.has(kind)), w, h * .72, iconUrls, image, changeCounter);
+                if (above) {
+                    above.position({ x: 2, y: 2 });
+                    group.add(above);
+                }
+                if (below) {
+                    group.add(below);
+                    below.offsetX(below.width() / 2);
+                    // Keep the footer upright beneath the card throughout its tap animation.
+                    function placeFooter() {
+                        const angle = group.rotation() * Math.PI / 180;
+                        const sin = Math.sin(angle), cos = Math.cos(angle);
+                        const distance = (Math.abs(sin) * w + Math.abs(cos) * h) / 2 + 3;
+                        below.position({ x: w / 2 + sin * distance, y: h / 2 + cos * distance });
+                        below.rotation(-group.rotation());
+                    }
+                    placeFooter();
+                    group.on("rotationChange", placeFooter);
+                }
+                const showStats = onBoard && (!card.faceDown || card.hasAddedStats) && card.displayPower && card.displayToughness;
+                let statsMaxWidth = w - 4;
+                if (onBoard && card.counters?.Count > 0) {
+                    const count = new K.Text({ text: String(card.counters.Count), padding: 3,
+                        fontSize: Math.max(11, w * .20), fontStyle: "bold", fill: "#fff", listening: !!changeCounter });
+                    const scale = Math.min(1, (showStats ? (w - 6) / 2 : w - 4) / count.width());
+                    const badge = new K.Group({ x: 2, y: h - count.height() * scale - 2,
+                        scaleX: scale, scaleY: scale, listening: !!changeCounter });
+                    badge.add(new K.Rect({ width: count.width(), height: count.height(), fill: "#211a2c",
+                        stroke: "#c7b0e7", strokeWidth: 1, cornerRadius: 3, listening: false }));
+                    badge.add(count);
+                    if (changeCounter) { onAdjust(count, change => changeCounter("Count", change < 0)); }
+                    group.add(badge);
+                    statsMaxWidth -= count.width() * scale + 2;
+                }
+                if (showStats) {
+                    const label = new K.Group({ listening: movable });
+                    const style = { fontSize: Math.max(11, w * 0.20), fontStyle: "bold", fill: "#fff" };
+                    const color = adjustment => adjustment > 0 ? "#80df9c" : adjustment < 0 ? "#ff939a" : "#fff";
+                    const power = new K.Text({ ...style, text: card.displayPower, padding: 3, fill: color(card.powerAdjustment) });
+                    const slash = new K.Text({ ...style, text: "/", x: power.width(), y: 3, listening: false });
+                    const toughness = new K.Text({ ...style, text: card.displayToughness, padding: 3,
+                        x: slash.x() + slash.width(), fill: color(card.toughnessAdjustment) });
+                    const width = toughness.x() + toughness.width(), height = power.height();
+                    label.add(new K.Rect({ width, height, fill: "#211a2c", stroke: "#c7b0e7", strokeWidth: 1, cornerRadius: 3, listening: false }));
+                    label.add(power, slash, toughness);
+                    if (movable) {
+                        const adjust = (p, t) => {
+                            if (available(card, zone)) { return submit("ChangeCreatureStat", card.id, p, t); }
+                        };
+                        onAdjust(power, change => adjust(change, 0));
+                        onAdjust(toughness, change => adjust(0, change));
+                    }
+                    const scale = Math.min(1, statsMaxWidth / width);
+                    label.scale({ x: scale, y: scale });
+                    label.position({ x: w - width * scale - 2, y: h - height * scale - 2 });
+                    group.add(label);
+                }
+                if (onBoard && movable) {
+                    group.add(new K.Rect({ name: "selected-outline", width: w, height: h, cornerRadius: 5,
+                        stroke: "#72ddff", strokeWidth: 3, listening: false, visible: multiSelect.ids.has(card.id) }));
+                }
+                group.on("mouseenter", () => {
+                    if (dragging || multiSelect.drawing) { return; }
+                    if (handEntry) { spreadHand(handEntry, stage.getPointersPositions()[0]?.x); }
+                    highlight(group);
+                });
+                group.on("mouseleave", () => {
+                    updatePreview(null);
+                    if (handEntry && !dragging) { spreadHand(null); }
+                    outline.hide();
+                });
+                if (own && zoneMenus[zone] && card.id) {
+                    group.on("contextmenu", event => openCardMenu(event, card, zone));
+                }
+                if ((onBoard || zone === "library") && movable) {
+                    group.on("click tap", event => {
+                        if (multiSelect.boxed || state.busy || (event.evt.button != null && event.evt.button !== 0)) { return; }
+                        if (zone === "library") {
+                            if (available(card, zone)) {
+                                return submit("Drop", card.id, zone, "hand", 0.5, 0.5, false, false);
+                            }
+                            return;
+                        }
+                        return toggleTap(card);
+                    });
+                }
+                let groupDrag;
+                group.on("dragstart", () => {
+                    if (state.busy) { group.stopDrag(); return; }
+                    updatePreview(null);
+                    outline.hide();
+                    groupDrag = onBoard && multiSelect.beginDrag(card.id);
+                    dragging = true;
+                    stage.content.title = "";
+                    if (handGroup) {
+                        slides.delete(group);
+                        spreadHand(null, null, handEntry);
+                        handEntries = handEntries.filter(entry => entry !== handEntry);
+                        group.moveTo(layer);
+                    }
+                    host.style.cursor = "grabbing";
+                    group.opacity(0.85);
+                    group.moveToTop();
+                });
+                group.on("dragmove", event => {
+                    if (groupDrag) { groupDrag.move(); return; }
+                    const opponent = opponentDrop(event.evt);
+                    if (opponent) {
+                        if (highlightedSeat !== opponent.seat) {
+                            clearTransferPreview();
+                            highlightedSeat = opponent.seat;
+                            highlightedSeat.classList.add("control-drop-target");
+                            const art = ghost.querySelector("img");
+                            art.hidden = !url;
+                            if (url) { art.src = url; }
+                            ghost.querySelector("span").textContent = url ? "" : card.name || "Card";
+                            ghost.showPopover();
+                        }
+                        Object.assign(ghost.style, { left: opponent.clientX + "px", top: opponent.clientY + "px",
+                            width: opponent.w + "px", height: opponent.h + "px",
+                            transform: tapped ? "translate(-50%, -50%) rotate(90deg)" : "" });
+                    } else {
+                        clearTransferPreview();
+                    }
+                    const target = opponent ? null : dropZone(event.evt)?.[0];
+                    for (const el of seat.querySelectorAll(".card-zone")) {
+                        el.classList.toggle("drop-target", el.dataset.zone === target);
+                    }
+                });
+                group.on("dragend", async event => {
+                    dragging = false;
+                    host.style.cursor = "";
+                    clearTransferPreview();
+                    for (const el of seat.querySelectorAll(".drop-target")) { el.classList.remove("drop-target"); }
+                    if (event.evt?.type?.endsWith("cancel")) { render(); return; }
+                    if (groupDrag) {
+                        if (state.busy || dropZone(event.evt)?.[0] !== "battlefield") { render(); return; }
+                        await submit("MoveGroup", groupDrag.positions(normalizedPosition));
+                        return;
+                    }
+                    const opponent = opponentDrop(event.evt);
+                    if (opponent && !state.busy) {
+                        await submit("GiveControl", card.id, zone, opponent.id, opponent.x, opponent.y);
+                        return;
+                    }
+                    const target = dropZone(event.evt);
+                    if (state.busy || !target || (target[0] === zone && !onBoard)) { render(); return; }
+                    const position = normalizedPosition(group);
+                    await submit("Drop", card.id, zone, target[0], position.x, position.y, false, false);
+                });
+            });
+        }
+        const pointer = stage.getPointersPositions()[0];
+        if (pointer && stage.content.matches(":hover")) {
+            layer.drawHit();
+            const target = layer.getIntersection(pointer);
+            updateCursor(target);
+            const group = target?.findAncestor(".field-card");
+            spreadHand(handEntries.find(entry => entry.group === group), pointer.x);
+            if (group) { highlight(group); } else { updatePreview(null); }
+        } else {
+            updateCursor(null);
+            updatePreview(null);
+            spreadHand(null);
+        }
+        layer.batchDraw();
+    }
+
+    const observer = new ResizeObserver(render);
+    observer.observe(host);
+    observer.observe(seat.querySelector(".card-zones"));
+    for (const el of seat.querySelectorAll(".card-zone, .tax-row, .player-badge")) { observer.observe(el); }
+    return {
+        update(cards, own, busy, back, hand, library) {
+            const next = JSON.stringify([cards, own, back, hand, library]);
+            if (next === signature && busy === state.busy) { return; }
+            state = { cards, own, busy, back, hand, library };
+            if (selection && cardMenu.matches(":popover-open") && !available(selection.card, selection.zone)) {
+                hideMenu(cardMenu);
+            }
+            if (next === signature) {
+                const pointer = stage.getPointersPositions()[0];
+                updateCursor(pointer && stage.content.matches(":hover") ? layer.getIntersection(pointer) : null);
+                return;
+            }
+            signature = next;
+            render();
+        },
+        async finishInitialDraw() {
+            let version;
+            do {
+                version = signature;
+                await Promise.allSettled(Array.from(images.values(), img => img.decode()));
+            } while (!disposed && version !== signature);
+            if (!disposed) {
+                render();
+                layer.draw();
+            }
+        },
+        destroy() {
+            disposed = true;
+            document.removeEventListener("keydown", onCardShortcut);
+            multiSelect.destroy();
+            targeting.dispose();
+            clearTokenPreview();
+            cardMenu.removeEventListener("beforetoggle", menuToggling);
+            clearTransferPreview();
+            battlefieldTargets.delete(seat);
+            for (const type of pressEvents) { host.removeEventListener(type, guardPress, true); }
+            updatePreview(null);
+            cancelAnimationFrame(frame);
+            rotations.clear();
+            slides.clear();
+            observer.disconnect();
+            for (const img of images.values()) { img.onload = null; }
+            stage.destroy();
+        }
+    };
+}
