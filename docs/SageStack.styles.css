@@ -303,10 +303,9 @@ dialog .buttons[b-9ohn33yv37] { justify-content: end; }
     color: white;
 }
 .tile:hover[b-9ohn33yv37] { border-color: var(--violet); }
-.validation[b-9ohn33yv37] {
+.local-tag[b-9ohn33yv37], .validation[b-9ohn33yv37] {
     position: absolute;
     top: .65rem;
-    right: .65rem;
     display: inline-flex;
     gap: .35rem;
     align-items: center;
@@ -318,6 +317,8 @@ dialog .buttons[b-9ohn33yv37] { justify-content: end; }
     font-size: .9rem;
     font-weight: 700;
 }
+.local-tag[b-9ohn33yv37] { left: .65rem; }
+.validation[b-9ohn33yv37] { right: .65rem; }
 .validation[data-status="Legal"][b-9ohn33yv37] { color: #80df9b; }
 .validation[data-status="Illegal"][b-9ohn33yv37] { color: #ff9696; }
 .tile img[b-9ohn33yv37] {
