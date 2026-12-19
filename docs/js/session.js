@@ -1,10 +1,15 @@
 const storageKey = "SageStack.Session";
+const ticketKey = "SageStack.AccessTicket";
 const expired = "expired";
-const renewalLead = 60000;
 let authRoot, receiver, sessionId, ticket, timer;
 
 function locked(action) {
     return navigator.locks.request(storageKey, action);
+}
+
+function isCurrent(value) {
+    return typeof value?.accessToken === "string" && value.accessToken.length > 0 &&
+        Date.parse(value.expiresUtc) > Date.now();
 }
 
 async function post(action, body) {
@@ -22,16 +27,18 @@ async function apply(id, next) {
     clearTimeout(timer);
     sessionId = id;
     ticket = next;
-    if (ticket) {
-        const remaining = Date.parse(ticket.expiresUtc) - Date.now();
-        timer = setTimeout(() => getToken(), Math.max(1, remaining - Math.min(renewalLead, remaining / 2)));
+    if (next) {
+        sessionStorage.setItem(ticketKey, JSON.stringify({ id, ticket: next }));
+        timer = setTimeout(() => getToken(), Math.max(1, Date.parse(next.expiresUtc) - Date.now()));
+    } else {
+        sessionStorage.removeItem(ticketKey);
     }
     await receiver.invokeMethodAsync("SessionUpdated", next?.account ?? null, next?.accessToken ?? null, id === expired);
 }
 
 async function readTicket(response, account) {
     const value = await response.json();
-    if (!response.ok || !value?.accessToken || !(Date.parse(value.expiresUtc) > Date.now())) {
+    if (!response.ok || !isCurrent(value)) {
         throw new Error("Invalid SageNet session");
     }
     return { account, accessToken: value.accessToken, expiresUtc: value.expiresUtc };
@@ -45,8 +52,7 @@ async function renew(rejectedToken) {
         }
         return null;
     }
-    if (id === sessionId && ticket && ticket.accessToken !== rejectedToken &&
-        Date.parse(ticket.expiresUtc) - Date.now() > renewalLead) {
+    if (id === sessionId && isCurrent(ticket) && ticket.accessToken !== rejectedToken) {
         return ticket.accessToken;
     }
 
@@ -56,10 +62,15 @@ async function renew(rejectedToken) {
     let next;
     try {
         const { account } = JSON.parse(id);
-        next = await readTicket(await post("refresh"), account);
+        const response = await post("refresh");
+        if (response.status === 401 || response.status === 403) {
+            localStorage.setItem(storageKey, expired);
+            await apply(expired, null);
+            return null;
+        }
+        next = await readTicket(response, account);
     } catch {
-        localStorage.setItem(storageKey, expired);
-        await apply(expired, null);
+        await apply(id, null);
         return null;
     }
     await apply(id, next);
@@ -90,13 +101,29 @@ export async function initialize(base, dotnet) {
                 localStorage.setItem(storageKey, expired);
             }
         }
-        await renew();
+        const id = localStorage.getItem(storageKey);
+        let cached;
+        try {
+            cached = JSON.parse(sessionStorage.getItem(ticketKey));
+        } catch (error) {
+            if (!(error instanceof SyntaxError)) throw error;
+        }
+        if (id && id !== expired && cached?.id === id && isCurrent(cached.ticket)) {
+            await apply(id, cached.ticket);
+        } else {
+            sessionStorage.removeItem(ticketKey);
+            await renew();
+        }
     });
 }
 
 export function authenticate(account, password, email) {
     return locked(async () => {
         const registering = email !== null;
+        if (!registering && sessionId === localStorage.getItem(storageKey) &&
+            isCurrent(ticket) && ticket.account === account) {
+            return null;
+        }
         const body = registering ? { username: account, email, password } : { emailOrUsername: account, password };
         const response = await post(registering ? "register" : "login", body);
         if (registering && response.status === 409) {
