@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="canonical" href="https://sagestack.app/about/" data-prerendered-meta />
+    <meta name="description" content="Learn how SageStack uses Scryfall for card data, Commander Spellbook for bracket estimates, and SageNet to keep multiplayer games in sync." data-prerendered-meta />
+    <meta property="og:title" content="About SageStack | Magic Tabletop and Deck Tools" data-prerendered-meta />
+    <meta property="og:description" content="Learn how SageStack uses Scryfall for card data, Commander Spellbook for bracket estimates, and SageNet to keep multiplayer games in sync." data-prerendered-meta />
+    <meta property="og:url" content="https://sagestack.app/about/" data-prerendered-meta />
+    <meta property="og:type" content="website" data-prerendered-meta>
+    <meta property="og:site_name" content="SageStack" data-prerendered-meta>
+    <meta property="og:image" content="https://sagestack.app/images/sagestack_icon.png" data-prerendered-meta />
+    <meta property="og:image:type" content="image/png" data-prerendered-meta>
+    <meta property="og:image:width" content="788" data-prerendered-meta>
+    <meta property="og:image:height" content="709" data-prerendered-meta>
+    <meta property="og:image:alt" content="SageStack logo" data-prerendered-meta>
+    <meta name="twitter:card" content="summary" data-prerendered-meta>
+    <title>About SageStack | Magic Tabletop and Deck Tools</title>
+    <base href="/" />
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="icon" type="image/png" href="images/sagestack_icon.png" />
+    <link href="SageStack.styles.css" rel="stylesheet" />
+</head>
+
+<body>
+    <div id="app">
+        <nav class="shell" aria-label="SageStack"><a href="/">Home</a> · <a href="/about/">About</a> · <a href="/changelog/">Changelog</a></nav><main class="shell">
+
+<article class="workspace about" b-jgm4252fhl><h1 b-jgm4252fhl>About SageStack</h1>
+    <p class="subtitle" b-jgm4252fhl>SageStack is a virtual tabletop where you can build a Magic: The Gathering deck and play it with friends or other players online.</p>
+
+    <section b-jgm4252fhl><h2 b-jgm4252fhl>Card lookup and images</h2>
+        <div b-jgm4252fhl><p b-jgm4252fhl>When you search for a card or import a deck, SageStack looks up the cards through Scryfall. Scryfall supplies the card images you see in the editor and at the table, along with the card types, color identities, and format legality used in deck checks.</p>
+            <a href="https://scryfall.com/" b-jgm4252fhl>Explore Scryfall</a></div></section>
+
+    <section b-jgm4252fhl><h2 b-jgm4252fhl>Commander brackets</h2>
+        <div b-jgm4252fhl><p b-jgm4252fhl>Once your Commander deck passes its legality checks, SageStack sends the card list and commanders to Commander Spellbook for a bracket estimate. You can find the result under Deck rules. The last saved estimate also appears on your deck tile and in Commander lobbies.</p>
+            <a href="https://commanderspellbook.com/" b-jgm4252fhl>Visit Commander Spellbook</a></div></section>
+
+    <section b-jgm4252fhl><h2 b-jgm4252fhl>SageNet</h2>
+        <p b-jgm4252fhl>SageNet runs on Microsoft Azure and handles sign-in, game lobbies, and shared game state for SageStack. When a player draws a card or changes their life total, SageNet uses SignalR to keep everyone at the table in sync.</p></section>
+
+    <section b-jgm4252fhl><h2 b-jgm4252fhl>Hosting and source code</h2>
+        <div b-jgm4252fhl><p b-jgm4252fhl>GitHub Pages hosts the SageStack web app. The Blazor WebAssembly client runs in your browser.</p>
+            <a href="https://github.com/codesage24/SageStack-Pages" b-jgm4252fhl>View the published site files on GitHub</a></div></section></article></main>
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss">🗙</span>
+    </div>
+    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

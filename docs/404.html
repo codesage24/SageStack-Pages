@@ -4,11 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta property="og:title" content="SageStack" />
-    <meta property="og:description" content="Virtual Tabletop for playing Trading Card Games." />
-    <meta property="og:image" content="https://sagestack.app/images/sagestack_icon.png" />
-    <meta property="og:url" content="https://sagestack.app/" />
-    <meta property="og:type" content="website" />
+    <meta name="robots" content="noindex" data-prerendered-meta>
     <title>SageStack</title>
     <base href="/" />
     <script src="js/theme.js"></script>
@@ -19,6 +15,7 @@
 
 <body>
     <div id="app">
+        <!--initial-content-->
         <div class="loader" role="status" aria-label="Loading SageStack">
             <div class="loader-hand" aria-hidden="true">
                 <div class="loader-card"><img src="images/sagestack-loading.png" alt="" fetchpriority="high"></div>
@@ -29,6 +26,7 @@
                 <span class="loader-status">Loading</span>
             </div>
         </div>
+        <!--end-initial-content-->
     </div>
 
     <div id="blazor-error-ui">
