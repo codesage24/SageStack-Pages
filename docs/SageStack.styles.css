@@ -1574,7 +1574,6 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 /* /Components/Tabletop/DefeatOverlay.razor.rz.scp.css */
 .defeat-overlay[b-es75z7tvcg] {
     --accent: #dfc7ff;
-    --art: url("images/defeat/concession.webp");
     position: absolute;
     inset: 0;
     z-index: 4;
@@ -1588,14 +1587,13 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     color: #fff9ed;
     pointer-events: none;
 }
-.defeat-overlay[data-cause="life"][b-es75z7tvcg] { --accent: #ff999a; --art: url("images/defeat/life.webp"); }
-.defeat-overlay[data-cause="decking"][b-es75z7tvcg] { --accent: #b5eaff; --art: url("images/defeat/decking.webp"); }
-.defeat-overlay[data-cause="poison"][b-es75z7tvcg] { --accent: #cefa8b; --art: url("images/defeat/poison.webp"); }
-.defeat-overlay:is([data-cause="commander"], [data-cause="combined"])[b-es75z7tvcg] { --accent: #ffda8e; --art: url("images/defeat/commander.webp"); }
+.defeat-overlay[data-cause="life"][b-es75z7tvcg] { --accent: #ff999a; }
+.defeat-overlay[data-cause="decking"][b-es75z7tvcg] { --accent: #b5eaff; }
+.defeat-overlay[data-cause="poison"][b-es75z7tvcg] { --accent: #cefa8b; }
+.defeat-overlay:is([data-cause="commander"], [data-cause="combined"])[b-es75z7tvcg] { --accent: #ffda8e; }
 .scene[b-es75z7tvcg], .atmosphere[b-es75z7tvcg], .defeat-overlay[b-es75z7tvcg]::after { position: absolute; inset: 0; }
-.scene[b-es75z7tvcg] { background: var(--art) center 43% / cover no-repeat; }
+.scene[b-es75z7tvcg] { background-position: center 43%; background-size: cover; background-repeat: no-repeat; }
 .second-scene[b-es75z7tvcg] {
-    background-image: url("images/defeat/poison.webp");
     mask-image: linear-gradient(104deg, transparent 26%, black 78%);
 }
 .atmosphere[b-es75z7tvcg] { opacity: 0; }
