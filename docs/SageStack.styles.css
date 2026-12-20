@@ -334,7 +334,8 @@ dialog .buttons[b-9ohn33yv37] { justify-content: end; }
 .advanced-fields small[b-2882uw2uax] { grid-column: 1 / -1; color: var(--muted); }
 .advanced-fields input[b-2882uw2uax], .advanced-fields select[b-2882uw2uax] { height: 2.75rem; }
 /* /Components/Lobbies/GameLobby.razor.rz.scp.css */
-.host-link[b-fi7ijx5vjr] { padding: .65rem .85rem; border-radius: .45rem; color: var(--on-accent); background: var(--violet); font-weight: 650; }
+.lobby-link[b-fi7ijx5vjr] { padding: .65rem .85rem; border-radius: .45rem; color: var(--on-accent); background: var(--violet); font-weight: 650; }
+.test-link[b-fi7ijx5vjr] { margin-inline-start: auto; }
 /* /Components/Lobbies/HostGameForm.razor.rz.scp.css */
 .host-form[b-ophjjkzw8o] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; margin-top: 2rem; }
 .settings[b-ophjjkzw8o] { margin: 0; min-width: 0; }
