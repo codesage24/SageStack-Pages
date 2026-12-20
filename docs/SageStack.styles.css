@@ -2325,13 +2325,15 @@ footer button:disabled[b-xucho9rfmu] { opacity: .55; cursor: default; }
     height: var(--counter-row-height);
     white-space: nowrap;
 }
-/* /Components/Tabletop/RestartVoteDialog.razor.rz.scp.css */
-dialog[b-g174lyzgls] { position: fixed; inset: 0; margin: auto; z-index: 20; width: min(26rem, 92vw); padding: 1.25rem; border: 1px solid var(--field-line); border-radius: .8rem; color: var(--ink); background: var(--panel); }
-dialog[b-g174lyzgls]::backdrop { background: rgb(12 8 18 / 70%); }
-h2[b-g174lyzgls] { margin-top: 0; }
-.buttons[b-g174lyzgls] { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: end; }
-button[b-g174lyzgls] { padding: .6rem .85rem; border: 1px solid var(--field-line); border-radius: .5rem; color: var(--ink); background: var(--surface); font: inherit; cursor: pointer; }
-.primary[b-g174lyzgls] { color: var(--on-accent); background: var(--violet); }
+/* /Components/Tabletop/TableChoiceDialog.razor.rz.scp.css */
+dialog[b-tq1s1ysvu0] { position: fixed; inset: 0; margin: auto; z-index: 20; width: min(26rem, 92vw); padding: 1.25rem; border: 1px solid var(--field-line); border-radius: .8rem; color: var(--ink); background: var(--panel); }
+dialog[b-tq1s1ysvu0]::backdrop { background: rgb(12 8 18 / 70%); }
+h2[b-tq1s1ysvu0] { margin-top: 0; }
+.buttons[b-tq1s1ysvu0] { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: end; }
+button[b-tq1s1ysvu0] { padding: .6rem .85rem; border: 1px solid var(--field-line); border-radius: .5rem; color: var(--ink); background: var(--surface); font: inherit; cursor: pointer; }
+.primary[b-tq1s1ysvu0] { color: var(--on-accent); background: var(--violet); }
+button:enabled:hover[b-tq1s1ysvu0] { border-color: var(--violet); }
+button:disabled[b-tq1s1ysvu0] { cursor: default; opacity: .55; }
 /* /Components/Tabletop/TableMenu.razor.rz.scp.css */
 .table-tools[b-7b4c05njmg] {
     position: absolute;
