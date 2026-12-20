@@ -155,6 +155,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         return battlefieldTargets.get(target)?.(point.clientX, point.clientY);
     }
     const images = new Map();
+    let imageRenderFrame = null;
     const iconUrls = new Map(counterTypes.filter(isIconCounter)
         .map(kind => [kind, "images/counters/count-" + kind.toLowerCase().replaceAll(" ", "-") + ".svg"]));
     let state, signature, dragging = false, sending = false, disposed = false;
@@ -507,15 +508,33 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         showMenu(cardMenu, event.evt.clientX, event.evt.clientY);
     }
 
+    function requestImageRender() {
+        if (imageRenderFrame !== null || disposed || dragging || sending) { return; }
+        imageRenderFrame = requestAnimationFrame(() => {
+            imageRenderFrame = null;
+            render();
+        });
+    }
+
+    function cancelImageRender() {
+        if (imageRenderFrame !== null) {
+            cancelAnimationFrame(imageRenderFrame);
+            imageRenderFrame = null;
+        }
+    }
+
     function image(url) {
         if (!images.has(url)) {
             const img = new Image();
-            img.onload = render;
+            img.onload = requestImageRender;
             img.src = url;
             images.set(url, img);
         }
         const img = images.get(url);
-        return img.complete && img.naturalWidth ? img : null;
+        if (!img.complete || !img.naturalWidth) { return null; }
+        // An initial draw can use a decoded image before its load event is delivered.
+        img.onload = null;
+        return img;
     }
 
     async function submit(method, ...args) {
@@ -533,6 +552,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
 
     function render() {
         if (!state || disposed || dragging || sending) { return; }
+        // An immediate layout or game-state render also picks up all loaded artwork.
+        cancelImageRender();
         const width = host.clientWidth, height = host.clientHeight;
         if (!width || !height) { return; }
         stage.size({ width, height });
@@ -939,6 +960,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         },
         destroy() {
             disposed = true;
+            cancelImageRender();
             document.removeEventListener("keydown", onCardShortcut);
             multiSelect.destroy();
             targeting.dispose();
