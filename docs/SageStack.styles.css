@@ -2774,9 +2774,6 @@ footer[b-gp4n9zhi6q] { border-top: 1px solid var(--line); padding-top: .75rem; }
 }
 /* /Pages/Account.razor.rz.scp.css */
 .appearance[b-8lld2thxzu] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1rem; }
-/* /Pages/Avatars.razor.rz.scp.css */
-figure[b-takhbvfzvc] { display: flex; align-items: center; gap: 1rem; margin: 0; }
-.avatar[b-takhbvfzvc] { width: 5rem; flex: none; }
 /* /Pages/Changelog.razor.rz.scp.css */
 .changelog section[b-7105tf0gpo] {
     display: grid;
