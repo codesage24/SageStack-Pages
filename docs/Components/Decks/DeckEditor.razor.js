@@ -4,6 +4,6 @@ export function scrollResult(id) {
 
 export function openDialog(dialog) { dialog.showModal(); }
 
-export function closeImport(dialog) { dialog.close(); }
+export function closeDialog(dialog) { dialog.close(); }
 
 export { showMenu, hideMenu } from "../../js/contextMenu.js";

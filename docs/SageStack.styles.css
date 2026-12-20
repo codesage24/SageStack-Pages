@@ -204,6 +204,9 @@ p[b-3hki00kru6] { overflow-wrap: anywhere; }
 .import-dialog[b-j0l2ht9v51] { width: min(30rem, 92vw); padding: 1.25rem; }
 .import-dialog[b-j0l2ht9v51]::backdrop { background: rgb(10 7 16 / 68%); }
 .import-dialog h2[b-j0l2ht9v51] { margin: 0 0 1rem; }
+.printing-dialog[b-j0l2ht9v51] { width: min(65rem, 94vw); max-height: 85dvh; overflow-y: auto; }
+.printing-heading[b-j0l2ht9v51] { display: flex; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.printing-heading h2[b-j0l2ht9v51] { margin: 0; }
 .import-dialog .buttons[b-j0l2ht9v51] { margin-top: 1rem; justify-content: end; }
 .card-menu[b-j0l2ht9v51] { position: fixed; inset: auto; margin: 0; padding: .35rem; }
 .card-menu hr[b-j0l2ht9v51] { margin: .3rem .5rem; border: 0; border-top: 1px solid var(--line); }
@@ -326,6 +329,25 @@ dialog .buttons[b-9ohn33yv37] { justify-content: end; }
 .caption strong[b-9ohn33yv37], .caption span[b-9ohn33yv37] { display: block; }
 .caption strong[b-9ohn33yv37] { font-size: 1.25rem; }
 .caption span[b-9ohn33yv37] { margin-top: .2rem; font-size: .9rem; }
+/* /Components/Decks/PrintingPicker.razor.rz.scp.css */
+.printings[b-09b465v5wl] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+    gap: .75rem;
+    margin-bottom: 1rem;
+}
+.printings .printing[b-09b465v5wl] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: .25rem;
+    padding: .45rem;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.printing img[b-09b465v5wl] { width: 100%; aspect-ratio: 63 / 88; object-fit: contain; border-radius: .45rem; }
+.printing span[b-09b465v5wl] { font-size: .85rem; }
+.printings .printing:disabled[b-09b465v5wl] { opacity: 1; border-color: var(--violet); }
 /* /Components/Lobbies/AdvancedRulesEditor.razor.rz.scp.css */
 .advanced[b-2882uw2uax] { grid-column: 1 / -1; }
 .advanced summary[b-2882uw2uax] { cursor: pointer; font-weight: 700; }
