@@ -31,23 +31,6 @@ p[b-3hki00kru6] { overflow-wrap: anywhere; }
 .edit[b-ftu8c9ghbx] { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(10 8 18 / 65%); color: white; font-size: 2rem; opacity: 0; }
 .choice:is(:hover, :focus-visible) .edit[b-ftu8c9ghbx] { opacity: 1; }
 .caption[b-ftu8c9ghbx] { color: var(--muted); overflow-wrap: anywhere; }
-/* /Components/Appearance/ScreenGallery.razor.rz.scp.css */
-.screens[b-v20v3m0ien] {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-    gap: .75rem;
-    margin-block-start: 1.5rem;
-}
-
-figure[b-v20v3m0ien] {
-    margin: 0;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: .65rem;
-    background: var(--surface);
-}
-
-figcaption[b-v20v3m0ien] { padding: .75rem 1rem; font-weight: 650; }
 /* /Components/Appearance/TableArtPicker.razor.rz.scp.css */
 .choices[b-bwipddp3xs] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1rem; margin: 0; padding: 0; border: 0; }
 .choices > :is(label, .playmat-choice)[b-bwipddp3xs] { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; padding: .75rem; overflow: hidden; border: 2px solid var(--line); border-radius: .75rem; background: var(--panel); }
@@ -76,6 +59,10 @@ figcaption[b-v20v3m0ien] { padding: .75rem 1rem; font-weight: 650; }
 .choices.portrait[b-bwipddp3xs] { grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr)); }
 .choices.avatars[b-bwipddp3xs] { grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr)); }
 .choices.pets[b-bwipddp3xs] { grid-template-columns: repeat(auto-fill, minmax(min(10rem, 100%), 1fr)); }
+.choices.screens[b-bwipddp3xs] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: .75rem; }
+.screens > label[b-bwipddp3xs] { padding: 0; }
+.screens .caption[b-bwipddp3xs] { padding: .65rem; }
+.screens .caption input[b-bwipddp3xs] { position: static; width: 1em; height: 1em; clip-path: none; accent-color: var(--violet); }
 
 .pets .empty-choice[b-bwipddp3xs] { align-content: end; }
 .pets .empty-choice .caption[b-bwipddp3xs] { padding: 0; }
