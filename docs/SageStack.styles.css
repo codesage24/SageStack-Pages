@@ -2806,6 +2806,16 @@ figure[b-takhbvfzvc] { display: flex; align-items: center; gap: 1rem; margin: 0;
 @media (max-width: 42rem) {
     .changelog section[b-7105tf0gpo] { grid-template-columns: 1fr; }
 }
+/* /Pages/Contribute.razor.rz.scp.css */
+.contribute section[b-cnxvj95226] {
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--line);
+}
+
+.contribute section h2[b-cnxvj95226] { margin: 0; }
+.contribute p[b-cnxvj95226] { max-width: 65ch; line-height: 1.6; }
+.contribute section p:last-child[b-cnxvj95226] { margin-bottom: 0; }
+.contribute a[b-cnxvj95226] { color: var(--violet); text-decoration: underline; text-underline-offset: .18em; }
 /* /Pages/DeckEditorPage.razor.rz.scp.css */
 .workspace[b-ocouk82twm] { max-width: 90rem; }
 /* /Pages/Home.razor.rz.scp.css */
