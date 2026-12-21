@@ -160,6 +160,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         .map(kind => [kind, "images/counters/count-" + kind.toLowerCase().replaceAll(" ", "-") + ".svg"]));
     let state, signature, dragging = false, disposed = false;
     const pending = new Set();
+    const pendingTaps = new Map();
+    let renderedStructure, patchBattlefield;
 
     function isPending(id, zone) {
         return pending.has(id) || (zone === "library" && pending.has("library"));
@@ -262,6 +264,18 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     function easedValue(turn, now) {
         const remaining = 1 - Math.min(1, Math.max(0, (now - turn.start) / 180));
         return turn.to + (turn.from - turn.to) * remaining ** 3;
+    }
+
+    function rotate(turn, tapped, now) {
+        const target = tapped ? 90 : 0;
+        if (turn.to !== target) {
+            turn.from = easedValue(turn, now);
+            turn.start = now;
+            turn.to = target;
+        }
+        if (reducedMotion.matches) { turn.from = target; }
+        turn.group.rotation(easedValue(turn, now));
+        if (turn.from !== target && !frame) { frame = requestAnimationFrame(animateCards); }
     }
 
     function animateCards(now) {
@@ -566,12 +580,27 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         const keys = affectedCards(method, args);
         if (disposed || state.busy || keys.some(key => pending.has(key))) { return; }
         for (const key of keys) { pending.add(key); }
+        if (method === "SetTapped") {
+            for (const id of keys) {
+                pendingTaps.set(id, args[1]);
+                const turn = rotations.get(id);
+                if (turn) { rotate(turn, args[1], performance.now()); }
+            }
+        }
         updatePendingCards(keys);
         updatePreview(null);
         try {
             await receiver.invokeMethodAsync(method, ...args);
         } finally {
             for (const key of keys) { pending.delete(key); }
+            if (method === "SetTapped") {
+                for (const id of keys) {
+                    pendingTaps.delete(id);
+                    const turn = rotations.get(id);
+                    const card = state.cards.find(c => c.id === id && c.zone === "battlefield");
+                    if (!disposed && turn && card) { rotate(turn, card.tapped, performance.now()); }
+                }
+            }
             if (!disposed) { updatePendingCards(keys); }
         }
     }
@@ -687,7 +716,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         for (const id of rotations.keys()) {
             if (!battlefieldIds.has(id)) { rotations.delete(id); }
         }
-        const now = performance.now();
+        const boardNodes = new Map();
         for (const [zone, area] of zones) {
             let visible = cards.filter(c => c.zone === zone);
             if (!own && zone === "hand") {
@@ -703,7 +732,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             const handStart = area.x + (area.width - w - handStep * (visible.length - 1)) / 2;
             const handGroup = inHand ? new K.Group({ clipX: area.x, clipY: area.y, clipWidth: area.width, clipHeight: area.height }) : null;
             if (handGroup) { layer.add(handGroup); }
-            visible.forEach((card, index) => {
+            function drawCard(card, index) {
                 const onBoard = zone === "battlefield";
                 const pileX = area.x + (area.width - w) / 2 + (index - (visible.length - 1) / 2) * commanderStep;
                 const x = onBoard ? area.x + card.x * Math.max(0, area.width - w) : inHand ? handStart + index * handStep : pileX;
@@ -746,20 +775,22 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     });
                     permanents.set(card.id, group);
                     const target = tapped ? 90 : 0;
+                    const now = performance.now();
                     const turn = rotations.get(card.id) ?? { from: target, to: target, start: now };
-                    if (turn.to !== target) {
-                        turn.from = easedValue(turn, now);
-                        turn.start = now;
-                        turn.to = target;
-                    }
-                    if (reducedMotion.matches) { turn.from = target; }
                     turn.group = group;
                     rotations.set(card.id, turn);
-                    group.rotation(easedValue(turn, now));
+                    rotate(turn, pendingTaps.get(card.id) ?? tapped, now);
                     group.on("rotationChange", () => {
                         if (highlighted === group) { outline.rotation(group.rotation()); }
                     });
-                    if (turn.from !== target && !frame) { frame = requestAnimationFrame(animateCards); }
+                    boardNodes.set(card.id, {
+                        signature: JSON.stringify(card),
+                        replace(next) {
+                            const order = group.zIndex();
+                            group.destroy();
+                            drawCard(next, index).zIndex(order);
+                        }
+                    });
                 }
                 group.add(new K.Rect({ width: w, height: h, cornerRadius: 5, fill: "#292035", stroke: "#c7b0e7",
                     strokeWidth: 1, strokeEnabled: !(onBoard && card.isToken) }));
@@ -944,21 +975,40 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                         if (group.getLayer()) { render(); }
                     }
                 });
-            });
+                return group;
+            }
+            visible.forEach(drawCard);
         }
-        const pointer = stage.getPointersPositions()[0];
-        if (pointer && stage.content.matches(":hover")) {
-            layer.drawHit();
-            const target = layer.getIntersection(pointer);
-            updateCursor(target);
-            const group = target?.findAncestor(".field-card");
-            spreadHand(handEntries.find(entry => entry.group === group), pointer.x);
-            if (group) { highlight(group); } else { updatePreview(null); }
-        } else {
-            updateCursor(null);
-            updatePreview(null);
-            spreadHand(null);
+        function refreshHover() {
+            const pointer = stage.getPointersPositions()[0];
+            highlighted = null;
+            outline.hide();
+            if (pointer && stage.content.matches(":hover")) {
+                layer.drawHit();
+                const target = layer.getIntersection(pointer);
+                updateCursor(target);
+                const group = target?.findAncestor(".field-card");
+                spreadHand(handEntries.find(entry => entry.group === group), pointer.x);
+                if (group) { highlight(group); } else { updatePreview(null); }
+            } else {
+                updateCursor(null);
+                updatePreview(null);
+                spreadHand(null);
+            }
         }
+        renderedStructure = signature;
+        patchBattlefield = cards => {
+            let changed = false;
+            for (const card of cards) {
+                if (card.zone !== "battlefield") { continue; }
+                const node = boardNodes.get(card.id);
+                if (node.signature === JSON.stringify(card)) { continue; }
+                node.replace(card);
+                changed = true;
+            }
+            if (changed) { refreshHover(); layer.batchDraw(); }
+        };
+        refreshHover();
         layer.batchDraw();
     }
 
@@ -968,26 +1018,31 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     for (const el of seat.querySelectorAll(".card-zone, .tax-row, .player-badge")) { observer.observe(el); }
     return {
         update(cards, own, busy, back, hand, library) {
-            const next = JSON.stringify([cards, own, back, hand, library]);
-            if (next === signature && busy === state.busy) { return; }
+            if (disposed) { return; }
+            // A permanent changing in place leaves every other card's layout and handlers intact.
+            signature = JSON.stringify([cards.map(c => c.zone === "battlefield" ? c.id : c), own, back, hand, library]);
+            const busyChanged = busy !== state?.busy;
             state = { cards, own, busy, back, hand, library };
             if (selection && cardMenu.matches(":popover-open") && !available(selection.card, selection.zone)) {
                 hideMenu(cardMenu);
             }
-            if (next === signature) {
-                const pointer = stage.getPointersPositions()[0];
-                updateCursor(pointer && stage.content.matches(":hover") ? layer.getIntersection(pointer) : null);
-                return;
+            if (dragging) { return; }
+            if (renderedStructure === signature && imageRenderFrame === null) {
+                patchBattlefield(cards);
+                if (busyChanged) {
+                    const pointer = stage.getPointersPositions()[0];
+                    updateCursor(pointer && stage.content.matches(":hover") ? layer.getIntersection(pointer) : null);
+                }
+            } else {
+                render();
             }
-            signature = next;
-            render();
         },
         async finishInitialDraw() {
-            let version;
+            let imageCount;
             do {
-                version = signature;
+                imageCount = images.size;
                 await Promise.allSettled(Array.from(images.values(), img => img.decode()));
-            } while (!disposed && version !== signature);
+            } while (!disposed && imageCount !== images.size);
             if (!disposed) {
                 render();
                 layer.draw();
@@ -1007,6 +1062,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             updatePreview(null);
             cancelAnimationFrame(frame);
             rotations.clear();
+            patchBattlefield = null;
+            pendingTaps.clear();
             slides.clear();
             observer.disconnect();
             for (const img of images.values()) { img.onload = null; }
