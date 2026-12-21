@@ -13,6 +13,23 @@ window.getElementRect = (element) => {
 
 
 
+window.sageStack = {
+    screenPreferences(victoryKey, defeatPrefix) {
+        const screens = Object.create(null);
+        const victory = localStorage.getItem(victoryKey);
+        if (victory) screens.victory = victory;
+        for (const key of Object.keys(localStorage)) {
+            if (!key.startsWith(defeatPrefix)) continue;
+            const id = localStorage.getItem(key);
+            if (id) screens[key.slice(defeatPrefix.length)] = id;
+        }
+        return screens;
+    },
+    clearPreferenceIfEqual(key, previous) {
+        if (localStorage.getItem(key) === previous) { localStorage.removeItem(key); }
+    }
+};
+
 window.sageDecks = {
     list(owner) {
         const prefix = "SageStack.Decks/" + encodeURIComponent(owner) + "/";
