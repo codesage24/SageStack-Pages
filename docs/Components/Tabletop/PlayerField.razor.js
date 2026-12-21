@@ -158,14 +158,19 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     let imageRenderFrame = null;
     const iconUrls = new Map(counterTypes.filter(isIconCounter)
         .map(kind => [kind, "images/counters/count-" + kind.toLowerCase().replaceAll(" ", "-") + ".svg"]));
-    let state, signature, dragging = false, sending = false, disposed = false;
+    let state, signature, dragging = false, disposed = false;
+    const pending = new Set();
+
+    function isPending(id, zone) {
+        return pending.has(id) || (zone === "library" && pending.has("library"));
+    }
 
     function updateCursor(target) {
         if (dragging) { return; }
         const title = target?.getAttr("counterTitle") ?? "";
         if (stage.content.title !== title) { stage.content.title = title; }
         const card = target?.findAncestor(".field-card");
-        if (!card?.draggable() || state?.busy || sending) {
+        if (!card?.draggable() || state?.busy) {
             host.style.cursor = "";
         } else {
             host.style.cursor = target.hasName("adjust-control") ? "pointer" : "grab";
@@ -174,21 +179,21 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     stage.on("mouseover mousemove", event => updateCursor(event.target));
     stage.on("mouseleave", () => updateCursor(null));
 
-    // Block new drags during a save without changing Konva attributes, which repaint the layer.
+    // Opening hands and game transitions still restrict field actions.
     const pressEvents = ["pointerdown", "mousedown", "touchstart"];
     function guardPress(event) {
-        if (state?.busy || sending) { event.stopPropagation(); }
+        if (state?.busy) { event.stopPropagation(); }
     }
     for (const type of pressEvents) { host.addEventListener(type, guardPress, true); }
 
     let selection;
     const multiSelect = createBattlefieldSelection(host, stage, layer, permanents,
-        () => state?.own && !state.busy && !sending && !dragging,
+        () => state?.own && !state.busy && !dragging,
         (x, y) => battlefieldTargets.get(seat)?.(x, y));
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     stage.on("click", ({ target, evt }) => {
         const effect = playmatEffects.get(seat.dataset.playmat);
-        if (!effect || multiSelect.boxed || target !== stage || evt.button !== 0 || !state?.own || state.busy || sending || reducedMotion.matches) { return; }
+        if (!effect || multiSelect.boxed || target !== stage || evt.button !== 0 || !state?.own || state.busy || reducedMotion.matches) { return; }
         const { clientX, clientY } = evt;
         if (!battlefieldTargets.get(seat)?.(clientX, clientY)) { return; }
         const badge = seat.querySelector(".player-badge").getBoundingClientRect();
@@ -280,7 +285,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     }
 
     function available(card, zone) {
-        return state.own && !state.busy && !sending && !dragging &&
+        return state.own && !state.busy && !isPending(card.id, zone) && !dragging &&
             state.cards.some(c => c.id === card.id && c.zone === zone &&
                 (zone !== "battlefield" || c.tapped === card.tapped) && (zone !== "hand" || c.handRevealed === card.handRevealed)) &&
             (!showsTopCardOnly(zone) || state.cards.filter(c => c.zone === zone).at(-1)?.id === card.id);
@@ -312,7 +317,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         const libraryAction = zoneMenus.library.find(matchesKey);
         const handAction = zoneMenus.hand.find(matchesKey);
         if ((!libraryAction && !handAction) || event.repeat || event.isComposing || event.defaultPrevented ||
-            event.ctrlKey || event.altKey || event.metaKey || !state?.own || state.busy || sending || dragging ||
+            event.ctrlKey || event.altKey || event.metaKey || !state?.own || state.busy || dragging ||
             multiSelect.drawing || event.target.isContentEditable ||
             event.target.closest?.("input, textarea, select") || seat.closest("[data-targeting]") ||
             document.querySelector("dialog[open], .table-context-menu:popover-open")) { return; }
@@ -509,7 +514,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     }
 
     function requestImageRender() {
-        if (imageRenderFrame !== null || disposed || dragging || sending) { return; }
+        if (imageRenderFrame !== null || disposed || dragging) { return; }
         imageRenderFrame = requestAnimationFrame(() => {
             imageRenderFrame = null;
             render();
@@ -537,21 +542,42 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         return img;
     }
 
+    function affectedCards(method, args) {
+        if (method === "MoveGroup") { return Object.keys(args[0]); }
+        if (method === "SetTapped" && args[2]?.length) { return args[2]; }
+        if (method === "ShuffleLibrary") { return ["library"]; }
+        const [id, from, to] = args;
+        if (method === "RevealTop" || (method === "Drop" && (from === "library" || to === "library")) ||
+            (method === "GiveControl" && from === "library")) { return [id, "library"]; }
+        return [id];
+    }
+
+    function updatePendingCards(keys) {
+        for (const group of layer.find(".field-card")) {
+            const { cardId, cardZone } = group.attrs;
+            if (!keys.includes(cardId) && !(cardZone === "library" && keys.includes("library"))) { continue; }
+            const saving = isPending(cardId, cardZone);
+            group.draggable(state.own && !!cardId && !saving);
+            group.opacity(saving ? 0.7 : 1);
+        }
+    }
+
     async function submit(method, ...args) {
-        if (sending || disposed) { return; }
-        sending = true;
+        const keys = affectedCards(method, args);
+        if (disposed || state.busy || keys.some(key => pending.has(key))) { return; }
+        for (const key of keys) { pending.add(key); }
+        updatePendingCards(keys);
         updatePreview(null);
-        layer.listening(false);
         try {
             await receiver.invokeMethodAsync(method, ...args);
         } finally {
-            sending = false;
-            if (!disposed) { layer.listening(true); render(); }
+            for (const key of keys) { pending.delete(key); }
+            if (!disposed) { updatePendingCards(keys); }
         }
     }
 
     function render() {
-        if (!state || disposed || dragging || sending) { return; }
+        if (!state || disposed || dragging) { return; }
         // An immediate layout or game-state render also picks up all loaded artwork.
         cancelImageRender();
         const width = host.clientWidth, height = host.clientHeight;
@@ -695,8 +721,9 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 const centerX = Math.max(area.x + halfWidth, Math.min(x + w / 2, area.x + area.width - halfWidth));
                 const centerY = Math.max(area.y + halfHeight, Math.min(y + h / 2, area.y + area.height - halfHeight - footerHeight));
                 const movable = own && !!card.id;
-                const group = new K.Group({ name: "field-card", x: centerX, y: centerY, offsetX: w / 2, offsetY: h / 2,
-                    rotation: tapped ? 90 : 0, draggable: movable });
+                const saving = isPending(card.id, zone);
+                const group = new K.Group({ name: "field-card", cardId: card.id, cardZone: zone, x: centerX, y: centerY, offsetX: w / 2, offsetY: h / 2,
+                    rotation: tapped ? 90 : 0, draggable: movable && !saving, opacity: saving ? 0.7 : 1 });
                 (handGroup ?? layer).add(group);
                 let handEntry;
                 if (inHand) {
@@ -847,7 +874,10 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 }
                 let groupDrag;
                 group.on("dragstart", () => {
-                    if (state.busy) { group.stopDrag(); return; }
+                    if (!available(card, zone) || (multiSelect.ids.has(card.id) && [...multiSelect.ids].some(id => pending.has(id)))) {
+                        group.stopDrag();
+                        return;
+                    }
                     updatePreview(null);
                     outline.hide();
                     groupDrag = onBoard && multiSelect.beginDrag(card.id);
@@ -889,25 +919,30 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     }
                 });
                 group.on("dragend", async event => {
+                    if (!dragging) { return; }
                     dragging = false;
                     host.style.cursor = "";
                     clearTransferPreview();
                     for (const el of seat.querySelectorAll(".drop-target")) { el.classList.remove("drop-target"); }
-                    if (event.evt?.type?.endsWith("cancel")) { render(); return; }
-                    if (groupDrag) {
-                        if (state.busy || dropZone(event.evt)?.[0] !== "battlefield") { render(); return; }
-                        await submit("MoveGroup", groupDrag.positions(normalizedPosition));
-                        return;
+                    try {
+                        if (event.evt?.type?.endsWith("cancel") || !available(card, zone)) { return; }
+                        if (groupDrag) {
+                            if (dropZone(event.evt)?.[0] === "battlefield") { await submit("MoveGroup", groupDrag.positions(normalizedPosition)); }
+                            return;
+                        }
+                        const opponent = opponentDrop(event.evt);
+                        if (opponent) {
+                            await submit("GiveControl", card.id, zone, opponent.id, opponent.x, opponent.y);
+                            return;
+                        }
+                        const target = dropZone(event.evt);
+                        if (!target || (target[0] === zone && !onBoard)) { return; }
+                        const position = normalizedPosition(group);
+                        await submit("Drop", card.id, zone, target[0], position.x, position.y, false, false);
+                    } finally {
+                        // Restore the authoritative position if no snapshot rebuilt this dragged group.
+                        if (group.getLayer()) { render(); }
                     }
-                    const opponent = opponentDrop(event.evt);
-                    if (opponent && !state.busy) {
-                        await submit("GiveControl", card.id, zone, opponent.id, opponent.x, opponent.y);
-                        return;
-                    }
-                    const target = dropZone(event.evt);
-                    if (state.busy || !target || (target[0] === zone && !onBoard)) { render(); return; }
-                    const position = normalizedPosition(group);
-                    await submit("Drop", card.id, zone, target[0], position.x, position.y, false, false);
                 });
             });
         }
