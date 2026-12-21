@@ -129,6 +129,8 @@ function counterBadges(K, entries, cardWidth, maxHeight, changeCounter) {
 
 // Each Konva stage owns its own coordinate system. Register its battlefield hit test for cross-stage drops.
 const battlefieldTargets = new WeakMap();
+// Keep the local player's ordering when Focused View unmounts their field.
+const handOrders = new WeakMap();
 
 export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     const K = globalThis.Konva;
@@ -136,6 +138,39 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     const layer = new K.Layer();
     stage.add(layer);
     const seat = host.closest(".zone");
+    const table = seat.closest(".game-table");
+    const handStorageKey = table.dataset.matchKey && `SageStack.HandOrder/${table.dataset.matchKey}/${host.dataset.playerId}`;
+
+    function saveHandOrder(ids) {
+        handOrders.set(table, ids);
+        if (!handStorageKey) { return; }
+        try {
+            if (ids.length) { sessionStorage.setItem(handStorageKey, JSON.stringify(ids)); }
+            else { sessionStorage.removeItem(handStorageKey); }
+        } catch { /* The table still remembers the order when storage is unavailable. */ }
+    }
+
+    function orderedHand(cards) {
+        if (!handOrders.has(table)) {
+            let saved;
+            try { saved = handStorageKey && JSON.parse(sessionStorage.getItem(handStorageKey)); }
+            catch { /* Start with the dealt hand. */ }
+            handOrders.set(table, Array.isArray(saved) ? saved : []);
+        }
+        const ids = handOrders.get(table);
+        if (!ids.length) { return cards; }
+        const remaining = new Map(cards.map(card => [card.id, card]));
+        const sorted = [];
+        for (const id of ids) {
+            const card = remaining.get(id);
+            if (card) { sorted.push(card); remaining.delete(id); }
+        }
+        sorted.push(...remaining.values());
+        if (sorted.length !== ids.length || sorted.some((c, i) => c.id !== ids[i])) {
+            saveHandOrder(sorted.map(c => c.id));
+        }
+        return sorted;
+    }
     const permanents = new Map();
     const targeting = registerTargetField(seat, stage, layer, permanents);
     const ghost = seat.querySelector(".transfer-preview");
@@ -642,8 +677,10 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             const bounds = stage.content.getBoundingClientRect();
             const x = (point.clientX - bounds.left) * width / bounds.width;
             const y = (point.clientY - bounds.top) * height / bounds.height;
-            return Array.from(zones).find(([, r]) =>
-                x >= r.x && y >= r.y && x < r.x + r.width && y < r.y + r.height);
+            for (const [zone, r] of zones) {
+                if (x >= r.x && y >= r.y && x < r.x + r.width && y < r.y + r.height) { return { zone, x }; }
+            }
+            return null;
         }
         // The pile's CSS content box is the card slot, inside its dashed border and padding.
         const slot = getComputedStyle(pile);
@@ -671,6 +708,15 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             outline.moveToTop();
             outline.show();
         }
+        function slideHandCard(group, x) {
+            if (reducedMotion.matches || x === group.x()) {
+                slides.delete(group);
+                group.x(x);
+            } else if (slides.get(group)?.to !== x) {
+                slides.set(group, { from: group.x(), to: x, start: performance.now() });
+                if (!frame) { frame = requestAnimationFrame(animateCards); }
+            }
+        }
         function spreadHand(active, pointerX, dragged) {
             const index = handEntries.indexOf(active);
             let handOffset = 0;
@@ -693,14 +739,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     const step = Math.min(entry.step, Math.max(0, room - gap) / Math.max(1, sideCount - 1));
                     x = focusX + Math.sign(i - index) * (gap + (distance - 1) * step);
                 }
-                const group = entry.group;
-                if (reducedMotion.matches || x === group.x()) {
-                    slides.delete(group);
-                    group.x(x);
-                } else if (slides.get(group)?.to !== x) {
-                    slides.set(group, { from: group.x(), to: x, start: performance.now() });
-                    if (!frame) { frame = requestAnimationFrame(animateCards); }
-                }
+                slideHandCard(entry.group, x);
             }
         }
         const { cards, own, back, hand, library } = state;
@@ -719,7 +758,9 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         const boardNodes = new Map();
         for (const [zone, area] of zones) {
             let visible = cards.filter(c => c.zone === zone);
-            if (!own && zone === "hand") {
+            if (own && zone === "hand") {
+                visible = orderedHand(visible);
+            } else if (!own && zone === "hand") {
                 const backs = Math.max(0, Math.min(hand, 40) - visible.length);
                 visible = [...Array.from({ length: backs }, () => ({})), ...visible];
             } else if (!own && zone === "library" && library && !visible.length) {
@@ -730,6 +771,9 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             const inHand = zone === "hand";
             const handStep = Math.min(w * 0.8, Math.max(0, area.width - w - 8) / Math.max(1, visible.length - 1));
             const handStart = area.x + (area.width - w - handStep * (visible.length - 1)) / 2;
+            function handSlot(x) {
+                return handStep > 0 ? Math.max(0, Math.min(handEntries.length, Math.round((x - handStart - w / 2) / handStep))) : 0;
+            }
             const handGroup = inHand ? new K.Group({ clipX: area.x, clipY: area.y, clipWidth: area.width, clipHeight: area.height }) : null;
             if (handGroup) { layer.add(handGroup); }
             function drawCard(card, index) {
@@ -944,9 +988,14 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     } else {
                         clearTransferPreview();
                     }
-                    const target = opponent ? null : dropZone(event.evt)?.[0];
+                    const target = opponent ? null : dropZone(event.evt);
+                    if (handEntry) {
+                        const slot = target?.zone === "hand" ? handSlot(target.x) : null;
+                        handEntries.forEach((entry, i) => slideHandCard(entry.group,
+                            slot === null ? entry.center : handStart + w / 2 + (i < slot ? i : i + 1) * handStep));
+                    }
                     for (const el of seat.querySelectorAll(".card-zone")) {
-                        el.classList.toggle("drop-target", el.dataset.zone === target);
+                        el.classList.toggle("drop-target", el.dataset.zone === target?.zone);
                     }
                 });
                 group.on("dragend", async event => {
@@ -958,7 +1007,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     try {
                         if (event.evt?.type?.endsWith("cancel") || !available(card, zone)) { return; }
                         if (groupDrag) {
-                            if (dropZone(event.evt)?.[0] === "battlefield") { await submit("MoveGroup", groupDrag.positions(normalizedPosition)); }
+                            if (dropZone(event.evt)?.zone === "battlefield") { await submit("MoveGroup", groupDrag.positions(normalizedPosition)); }
                             return;
                         }
                         const opponent = opponentDrop(event.evt);
@@ -967,9 +1016,15 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                             return;
                         }
                         const target = dropZone(event.evt);
-                        if (!target || (target[0] === zone && !onBoard)) { return; }
+                        if (handEntry && target?.zone === "hand") {
+                            const ids = handEntries.map(entry => entry.key);
+                            ids.splice(handSlot(target.x), 0, card.id);
+                            saveHandOrder(ids);
+                            return;
+                        }
+                        if (!target || (target.zone === zone && !onBoard)) { return; }
                         const position = normalizedPosition(group);
-                        await submit("Drop", card.id, zone, target[0], position.x, position.y, false, false);
+                        await submit("Drop", card.id, zone, target.zone, position.x, position.y, false, false);
                     } finally {
                         // Restore the authoritative position if no snapshot rebuilt this dragged group.
                         if (group.getLayer()) { render(); }
