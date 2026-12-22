@@ -2356,6 +2356,12 @@ footer button:disabled[b-xucho9rfmu] { opacity: .55; cursor: default; }
 }
 .drag-preview[b-mv9964xwyr]  .landing { transition: translate 170ms ease-out; }
 .drag-preview[b-mv9964xwyr]  .landing canvas { transition-duration: 220ms; }
+.drag-preview[b-mv9964xwyr]  .draw-card { perspective: 420px; }
+.drag-preview[b-mv9964xwyr]  .draw-turn { width: 100%; height: 100%; transform-style: preserve-3d; }
+.drag-preview[b-mv9964xwyr]  .draw-turn canvas { position: absolute; inset: 0; backface-visibility: hidden; transition: none; }
+.drag-preview[b-mv9964xwyr]  .draw-face { transform: rotateY(180deg); }
+.drag-preview[b-mv9964xwyr]  .flipping { animation: draw-card-flip-b-mv9964xwyr 300ms 75ms ease-in-out both; }
+@keyframes draw-card-flip-b-mv9964xwyr { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
 @media (prefers-reduced-motion: reduce) {
     .drag-preview[b-mv9964xwyr]  .landing, .drag-preview[b-mv9964xwyr]  canvas { transition: none; }
 }
@@ -3018,7 +3024,7 @@ h2[b-oobmacukxb] { font-size: clamp(2.5rem,4.6vw,4rem); }
 .guide-grid[b-oobmacukxb] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.25rem 2.5rem; margin-top: 1.75rem; }
 .guide-grid h3[b-oobmacukxb] { margin: 0; font-size: 1.35rem; }
 .guide-grid p[b-oobmacukxb] { margin: .4rem 0 0; max-width: 54ch; }
-.page-guide a[b-oobmacukxb] { color: var(--violet); text-decoration: underline; text-underline-offset: .18em; }
+.page-guide a:not(.action)[b-oobmacukxb] { color: var(--violet); text-decoration: underline; text-underline-offset: .18em; }
 /* /Pages/Screens.razor.rz.scp.css */
 .screen-tabs[b-h2xts4bb9a] {
     display: flex;

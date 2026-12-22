@@ -4,6 +4,7 @@ import { showMenu, hideMenu } from "../../js/contextMenu.js";
 import { playmatEffects } from "../../js/playmatEffects.js";
 import { createBattlefieldSelection } from "../../js/battlefieldSelection.js";
 import { createCardDragMotion } from "../../js/cardDragMotion.js";
+import { createLibraryDrawMotion } from "../../js/libraryDrawMotion.js";
 import { registerTargetField } from "./GameTable.razor.js";
 
 const zoneMenus = {
@@ -39,6 +40,10 @@ const zoneMenus = {
 
 function showsTopCardOnly(zone) {
     return zone === "library" || zone === "graveyard" || zone === "exile";
+}
+
+function hiddenHandSlots(count, visible) {
+    return Math.max(0, Math.min(count, 40) - visible);
 }
 
 function onAdjust(node, adjust) {
@@ -227,9 +232,17 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         () => state?.own && !state.busy && !dragging,
         (x, y) => battlefieldTargets.get(seat)?.(x, y));
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-    const dragMotion = createCardDragMotion(stage, seat.querySelector(".drag-preview"), reducedMotion, isPending, () => {
+    const overlay = seat.querySelector(".drag-preview");
+    function onLanded() {
         if (!disposed && !dragging) { refreshFieldHover?.(); }
-    });
+    }
+    const dragMotion = createCardDragMotion(stage, overlay, reducedMotion, isPending, onLanded);
+    const drawMotion = createLibraryDrawMotion(stage, overlay, reducedMotion, isPending, onLanded);
+    function onMotionPreferenceChanged() {
+        drawMotion.clear();
+        render();
+    }
+    reducedMotion.addEventListener("change", onMotionPreferenceChanged);
     stage.on("click", ({ target, evt }) => {
         const effect = playmatEffects.get(seat.dataset.playmat);
         if (!effect || multiSelect.boxed || target !== stage || evt.button !== 0 || !state?.own || state.busy || reducedMotion.matches) { return; }
@@ -381,6 +394,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 event.preventDefault();
                 if (libraryAction[1] === "viewLibrary") { return receiver.invokeMethodAsync("OpenLibrary", false); }
                 if (libraryAction[1] === "shuffle") { return submit("ShuffleLibrary"); }
+                if (libraryAction[1] === "hand") { return drawFromLibrary(top); }
                 return submit("Drop", top.id, "library", libraryAction[1], 0.5, 0.5, false, false);
             }
             if (key === "D") {
@@ -416,9 +430,20 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     document.addEventListener("keydown", onCardShortcut);
 
     function moveOrReveal(card, zone, destination, libraryBottom) {
+        if (zone === "library" && destination === "hand") { return drawFromLibrary(card); }
         if (destination === "setHandRevealed") { return submit("SetHandRevealed", card.id, !card.handRevealed); }
         const faceDown = destination === "playFaceDown";
         return submit("Drop", card.id, zone, faceDown ? "battlefield" : destination, 0.5, 0.5, libraryBottom, faceDown);
+    }
+
+    async function drawFromLibrary(card) {
+        if (!available(card, "library") || pending.has("library")) { return; }
+        drawMotion.request(card.id);
+        try {
+            await submit("Drop", card.id, "library", "hand", 0.5, 0.5, false, false);
+        } finally {
+            drawMotion.endRequest(card.id);
+        }
     }
 
     function openCustomCounter(id) {
@@ -609,7 +634,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             if (!keys.includes(cardId) && !(cardZone === "library" && keys.includes("library"))) { continue; }
             const saving = isPending(cardId, cardZone);
             group.draggable(state.own && !!cardId && !saving);
-            if (!dragMotion.has(group)) { group.opacity(saving ? 0.7 : 1); }
+            if (!dragMotion.has(group) && !drawMotion.has(group)) { group.opacity(saving ? 0.7 : 1); }
         }
     }
 
@@ -703,7 +728,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         layer.add(outline);
         let highlighted;
         function highlight(group) {
-            if (dragMotion.has(group)) { return; }
+            if (dragMotion.has(group) || drawMotion.has(group)) { return; }
             updatePreview(group.getAttr("previewUrl"), group.getAttr("isToken"));
             highlighted = group;
             outline.position(group.position());
@@ -764,12 +789,13 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             if (own && zone === "hand") {
                 visible = orderedHand(visible);
             } else if (!own && zone === "hand") {
-                const backs = Math.max(0, Math.min(hand, 40) - visible.length);
+                const backs = hiddenHandSlots(hand, visible.length);
                 visible = [...Array.from({ length: backs }, () => ({})), ...visible];
             } else if (!own && zone === "library" && library && !visible.length) {
                 visible = [{}];
             }
             if (showsTopCardOnly(zone)) { visible = visible.slice(-1); }
+            if (zone === "library" && !visible.length) { drawMotion.prepareTop(null); }
             const commanderStep = zone === "command zone" ? w + parseFloat(slot.paddingLeft) : 0;
             const inHand = zone === "hand";
             const handStep = Math.min(w * 0.8, Math.max(0, area.width - w - 8) / Math.max(1, visible.length - 1));
@@ -942,10 +968,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     group.on("click tap", event => {
                         if (multiSelect.boxed || state.busy || (event.evt.button != null && event.evt.button !== 0)) { return; }
                         if (zone === "library") {
-                            if (available(card, zone)) {
-                                return submit("Drop", card.id, zone, "hand", 0.5, 0.5, false, false);
-                            }
-                            return;
+                            return drawFromLibrary(card);
                         }
                         return toggleTap(card);
                     });
@@ -958,6 +981,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                         return;
                     }
                     groupDrag = onBoard && multiSelect.beginDrag(card.id);
+                    drawMotion.interrupt(group);
                     ownsDrag = true;
                     dragging = true;
                     updatePreview(null);
@@ -1039,6 +1063,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     }
                 });
                 dragMotion.rebind(group);
+                if (zone === "library") { drawMotion.prepareTop(group, art, card.name, own); }
+                if (inHand) { drawMotion.hand(group, card.id ?? index, !!art); }
                 return group;
             }
             visible.forEach(drawCard);
@@ -1060,6 +1086,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 spreadHand(null);
             }
         }
+        drawMotion.reconcile();
         renderedStructure = signature;
         refreshFieldHover = refreshHover;
         patchBattlefield = cards => {
@@ -1084,6 +1111,13 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     return {
         update(cards, own, busy, back, hand, library) {
             if (disposed) { return; }
+            if (busy || reducedMotion.matches || (state && own !== state.own)) {
+                drawMotion.clear(own === state?.own && !reducedMotion.matches);
+            } else if (state && !own && !state.busy && hand === state.hand + 1 && library === state.library - 1) {
+                const hidden = hiddenHandSlots(hand, cards.filter(c => c.zone === "hand").length);
+                const previous = hiddenHandSlots(state.hand, state.cards.filter(c => c.zone === "hand").length);
+                if (hidden === previous + 1) { drawMotion.observeDraw(hidden - 1); }
+            }
             // A permanent changing in place leaves every other card's layout and handlers intact.
             signature = JSON.stringify([cards.map(c => c.zone === "battlefield" ? c.id : c), own, back, hand, library]);
             const busyChanged = busy !== state?.busy;
@@ -1119,6 +1153,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             document.removeEventListener("keydown", onCardShortcut);
             multiSelect.destroy();
             dragMotion.destroy();
+            drawMotion.clear();
+            reducedMotion.removeEventListener("change", onMotionPreferenceChanged);
             targeting.dispose();
             clearTokenPreview();
             cardMenu.removeEventListener("beforetoggle", menuToggling);

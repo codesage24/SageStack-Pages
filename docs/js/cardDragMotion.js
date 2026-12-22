@@ -1,3 +1,6 @@
+export const flatCardPose = { transform: "translateY(0) scale(1)", filter: "drop-shadow(0 0 0 transparent)" };
+export const raisedCardPose = { transform: "translateY(-8px) scale(1.075)", filter: "drop-shadow(2px 11px 5px rgb(0 0 0 / 65%))" };
+
 // Animate a copy of the painted card. Konva keeps the flat card's hit tests and drop coordinates.
 export function createCardDragMotion(stage, overlay, reducedMotion, isPending, onLanded) {
     const cards = new Map();
@@ -37,7 +40,7 @@ export function createCardDragMotion(stage, overlay, reducedMotion, isPending, o
             group.opacity(isPending(card.id, group.getAttr("cardZone")) ? 0.7 : 1);
         }
         sprite.remove();
-        if (!cards.size && overlay.matches(":popover-open")) { overlay.hidePopover(); }
+        if (!overlay.childElementCount && overlay.matches(":popover-open")) { overlay.hidePopover(); }
     }
 
     function tilt(x, y) {
@@ -62,10 +65,7 @@ export function createCardDragMotion(stage, overlay, reducedMotion, isPending, o
                 overlay.append(sprite);
                 if (!overlay.matches(":popover-open")) { overlay.showPopover(); }
                 if (!reducedMotion.matches) {
-                    card.lift = sprite.animate([
-                        { transform: "translateY(0) scale(1)", filter: "drop-shadow(0 0 0 transparent)" },
-                        { transform: "translateY(-8px) scale(1.075)", filter: "drop-shadow(2px 11px 5px rgb(0 0 0 / 65%))" }
-                    ], { duration: 175, easing: "ease-out", fill: "both" });
+                    card.lift = sprite.animate([flatCardPose, raisedCardPose], { duration: 175, easing: "ease-out", fill: "both" });
                 }
                 held.push(card);
                 cards.set(id, card);
