@@ -1425,6 +1425,18 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     68% { opacity: .85; transform: translate(12%, -30%) rotate(8deg); }
     100% { opacity: 0; transform: translate(24%, -90%) rotate(-7deg) scale(.65); }
 }
+/* /Components/Shared/DiscordJoinButton.razor.rz.scp.css */
+.discord-join[b-mdqxyh4lsl] {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .88rem 1.2rem;
+    border-radius: .45rem;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 650;
+}
+.discord-join:hover[b-mdqxyh4lsl] { background: var(--violet); }
 /* /Components/Shared/FeedbackWidget.razor.rz.scp.css */
 .feedback-widget[b-oxrthlayse] {
     --edge: max(1rem, env(safe-area-inset-right));
@@ -1755,7 +1767,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 }
 /* /Components/Tabletop/GameLog.razor.rz.scp.css */
 .turn[b-a2q5m95gtv], p[b-a2q5m95gtv] { margin: .5rem .8rem 1rem; }
-.turn h3[b-a2q5m95gtv] {
+.turn-heading[b-a2q5m95gtv] {
     margin: 0;
     padding: .45rem .65rem;
     border-inline-start: .25rem solid var(--actor-color, var(--violet));
@@ -1766,7 +1778,33 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     font-weight: 750;
     font-variant-numeric: tabular-nums;
 }
-.turn h3[style][b-a2q5m95gtv] { background: color-mix(in srgb, var(--actor-color, var(--violet)) 18%, var(--panel)); }
+.turn-heading[style][b-a2q5m95gtv] { background: color-mix(in srgb, var(--actor-color, var(--violet)) 18%, var(--panel)); }
+.collapsed-turn[b-a2q5m95gtv] {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    width: calc(100% - .5rem);
+    margin: .35rem .25rem;
+    padding: 1.1rem .15rem .35rem;
+    border-block: 0;
+    border-inline-end: 0;
+    font-family: inherit;
+    font-size: .73rem;
+    line-height: 1.2;
+    cursor: pointer;
+}
+.collapsed-turn strong[b-a2q5m95gtv] { font-size: 1.2rem; }
+.collapsed-turn[aria-current="true"][b-a2q5m95gtv] { box-shadow: 0 0 0 2px var(--turn-gold); }
+.collapsed-turn:focus-visible[b-a2q5m95gtv] { outline: 2px solid var(--actor-color, var(--violet)); }
+.log-count[b-a2q5m95gtv] {
+    position: absolute;
+    inset: .12rem .15rem auto auto;
+    padding: .05rem .3rem;
+    border-radius: 1rem;
+    background: var(--actor-color, var(--violet));
+    color: var(--panel);
+    font-size: .7rem;
+}
 .actor[b-a2q5m95gtv] { color: var(--actor-color, inherit); font-weight: 700; }
 .turn ul[b-a2q5m95gtv] { list-style: none; padding: 0; margin: .35rem 0; }
 .turn li[b-a2q5m95gtv] { padding: .4rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
@@ -1877,25 +1915,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     cursor: pointer;
 }
 .log-settings-toggle svg[b-qalsnma0s6] { width: 1.25rem; height: 1.25rem; }
-.table-sidebar[data-size="Collapsed"] .sidebar-toggle[b-qalsnma0s6] {
-    position: relative;
-    justify-content: center;
-    min-width: 3.6rem;
-    padding: 1.2rem .35rem .55rem;
-}
-.collapsed-turn[b-qalsnma0s6] { display: grid; font-size: .73rem; line-height: 1.2; }
-.collapsed-turn strong[b-qalsnma0s6] { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
-.log-count[b-qalsnma0s6] {
-    position: absolute;
-    top: .15rem;
-    right: .15rem;
-    padding: .06rem .3rem;
-    border-radius: 1rem;
-    background: var(--violet);
-    color: var(--panel);
-    font-size: .7rem;
-    font-variant-numeric: tabular-nums;
-}
+.table-sidebar[data-size="Collapsed"][b-qalsnma0s6] { width: 4.5rem; }
 .table-settings[b-qalsnma0s6] {
     position: fixed;
     inset: 3rem auto auto .35rem;
@@ -3039,6 +3059,7 @@ footer[b-gp4n9zhi6q] { border-top: 1px solid var(--line); padding-top: .75rem; }
 .tier li[b-cnxvj95226] { display: grid; grid-template-columns: .8rem 1fr; gap: .4rem; font-size: .93rem; line-height: 1.45; }
 .tier li[b-cnxvj95226]::before { content: "✓" / ""; color: var(--rarity); }
 .availability[b-cnxvj95226] { margin: 1.25rem 0 0; text-align: center; font-size: .9rem; color: #d7cfe1; }
+.community-invite[b-cnxvj95226] { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; margin-top: 1.5rem; }
 
 .more[b-cnxvj95226] { max-width: 58rem; margin: 0 auto; padding-block: 1.5rem; }
 .more + .more[b-cnxvj95226] { border-top: 1px solid var(--line); }

@@ -87,7 +87,10 @@ export function connectTable(table, receiver) {
     }, { signal: shortcuts.signal });
     let view, seat;
     return {
-        layoutChanged() {
+        layoutChanged(turnToFocus) {
+            if (turnToFocus != null) {
+                root.querySelector(`#table-game-log h3[data-turn="${turnToFocus}"]`)?.focus();
+            }
             if (view !== root.dataset.view || seat !== root.dataset.focusedSeat) {
                 for (const menu of root.querySelectorAll(".table-context-menu:popover-open, .card-preview:popover-open")) {
                     menu.hidePopover();
