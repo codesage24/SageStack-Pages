@@ -3,6 +3,7 @@ import "../../js/konva.min.js";
 import { showMenu, hideMenu } from "../../js/contextMenu.js";
 import { playmatEffects } from "../../js/playmatEffects.js";
 import { createBattlefieldSelection } from "../../js/battlefieldSelection.js";
+import { createCardDragMotion } from "../../js/cardDragMotion.js";
 import { registerTargetField } from "./GameTable.razor.js";
 
 const zoneMenus = {
@@ -173,12 +174,10 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     }
     const permanents = new Map();
     const targeting = registerTargetField(seat, stage, layer, permanents);
-    const ghost = seat.querySelector(".transfer-preview");
     let highlightedSeat;
     function clearTransferPreview() {
         highlightedSeat?.classList.remove("control-drop-target");
         highlightedSeat = null;
-        if (ghost.matches(":popover-open")) { ghost.hidePopover(); }
     }
     function opponentDrop(event) {
         const point = event?.changedTouches?.[0] ?? event;
@@ -196,7 +195,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     let state, signature, dragging = false, disposed = false;
     const pending = new Set();
     const pendingTaps = new Map();
-    let renderedStructure, patchBattlefield;
+    let renderedStructure, patchBattlefield, refreshFieldHover;
 
     function isPending(id, zone) {
         return pending.has(id) || (zone === "library" && pending.has("library"));
@@ -228,6 +227,9 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         () => state?.own && !state.busy && !dragging,
         (x, y) => battlefieldTargets.get(seat)?.(x, y));
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const dragMotion = createCardDragMotion(stage, seat.querySelector(".drag-preview"), reducedMotion, isPending, () => {
+        if (!disposed && !dragging) { refreshFieldHover?.(); }
+    });
     stage.on("click", ({ target, evt }) => {
         const effect = playmatEffects.get(seat.dataset.playmat);
         if (!effect || multiSelect.boxed || target !== stage || evt.button !== 0 || !state?.own || state.busy || reducedMotion.matches) { return; }
@@ -607,7 +609,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             if (!keys.includes(cardId) && !(cardZone === "library" && keys.includes("library"))) { continue; }
             const saving = isPending(cardId, cardZone);
             group.draggable(state.own && !!cardId && !saving);
-            group.opacity(saving ? 0.7 : 1);
+            if (!dragMotion.has(group)) { group.opacity(saving ? 0.7 : 1); }
         }
     }
 
@@ -701,6 +703,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         layer.add(outline);
         let highlighted;
         function highlight(group) {
+            if (dragMotion.has(group)) { return; }
             updatePreview(group.getAttr("previewUrl"), group.getAttr("isToken"));
             highlighted = group;
             outline.position(group.position());
@@ -948,15 +951,17 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     });
                 }
                 let groupDrag;
-                group.on("dragstart", () => {
+                let ownsDrag = false;
+                group.on("dragstart", event => {
                     if (!available(card, zone) || (multiSelect.ids.has(card.id) && [...multiSelect.ids].some(id => pending.has(id)))) {
                         group.stopDrag();
                         return;
                     }
+                    groupDrag = onBoard && multiSelect.beginDrag(card.id);
+                    ownsDrag = true;
+                    dragging = true;
                     updatePreview(null);
                     outline.hide();
-                    groupDrag = onBoard && multiSelect.beginDrag(card.id);
-                    dragging = true;
                     stage.content.title = "";
                     if (handGroup) {
                         slides.delete(group);
@@ -965,26 +970,27 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                         group.moveTo(layer);
                     }
                     host.style.cursor = "grabbing";
-                    group.opacity(0.85);
                     group.moveToTop();
+                    const lifted = groupDrag
+                        ? [...multiSelect.ids].map(id => permanents.get(id)).sort((a, b) => a.zIndex() - b.zIndex())
+                        : [group];
+                    dragMotion.pickup(lifted, event.evt);
                 });
                 group.on("dragmove", event => {
-                    if (groupDrag) { groupDrag.move(); return; }
+                    if (!ownsDrag) { return; }
+                    if (groupDrag) {
+                        groupDrag.move();
+                        dragMotion.move(event.evt);
+                        return;
+                    }
                     const opponent = opponentDrop(event.evt);
+                    dragMotion.move(event.evt, opponent);
                     if (opponent) {
                         if (highlightedSeat !== opponent.seat) {
                             clearTransferPreview();
                             highlightedSeat = opponent.seat;
                             highlightedSeat.classList.add("control-drop-target");
-                            const art = ghost.querySelector("img");
-                            art.hidden = !url;
-                            if (url) { art.src = url; }
-                            ghost.querySelector("span").textContent = url ? "" : card.name || "Card";
-                            ghost.showPopover();
                         }
-                        Object.assign(ghost.style, { left: opponent.clientX + "px", top: opponent.clientY + "px",
-                            width: opponent.w + "px", height: opponent.h + "px",
-                            transform: tapped ? "translate(-50%, -50%) rotate(90deg)" : "" });
                     } else {
                         clearTransferPreview();
                     }
@@ -999,8 +1005,10 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     }
                 });
                 group.on("dragend", async event => {
-                    if (!dragging) { return; }
+                    if (!ownsDrag) { return; }
+                    ownsDrag = false;
                     dragging = false;
+                    dragMotion.release(event.evt?.type?.endsWith("cancel"));
                     host.style.cursor = "";
                     clearTransferPreview();
                     for (const el of seat.querySelectorAll(".drop-target")) { el.classList.remove("drop-target"); }
@@ -1030,6 +1038,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                         if (group.getLayer()) { render(); }
                     }
                 });
+                dragMotion.rebind(group);
                 return group;
             }
             visible.forEach(drawCard);
@@ -1052,6 +1061,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             }
         }
         renderedStructure = signature;
+        refreshFieldHover = refreshHover;
         patchBattlefield = cards => {
             let changed = false;
             for (const card of cards) {
@@ -1108,6 +1118,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             cancelImageRender();
             document.removeEventListener("keydown", onCardShortcut);
             multiSelect.destroy();
+            dragMotion.destroy();
             targeting.dispose();
             clearTokenPreview();
             cardMenu.removeEventListener("beforetoggle", menuToggling);
