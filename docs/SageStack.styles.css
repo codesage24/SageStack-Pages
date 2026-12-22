@@ -22,6 +22,7 @@ button:disabled[b-3hki00kru6] { opacity: .65; cursor: wait; }
 @keyframes account-spin-b-3hki00kru6 { to { transform: rotate(1turn); } }
 p[b-3hki00kru6] { overflow-wrap: anywhere; }
 .error[b-3hki00kru6] { color: var(--error); font-size: .92rem; }
+.recovery-link[b-3hki00kru6] { justify-self: start; color: var(--violet); font-size: .9rem; text-decoration: underline; }
 /* /Components/Appearance/AppearancePreview.razor.rz.scp.css */
 .choice[b-ftu8c9ghbx] { display: grid; align-content: start; gap: .35rem; padding: .75rem; min-width: 0; border: 1px solid var(--line); border-radius: .75rem; background: var(--panel); }
 .thumbnail[b-ftu8c9ghbx] { position: relative; display: grid; place-items: center; height: 11rem; overflow: hidden; border-radius: .5rem; background: var(--surface); }

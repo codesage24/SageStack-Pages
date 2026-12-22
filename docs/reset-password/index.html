@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" data-prerendered-meta>
+    <title>SageStack</title>
+    <base href="/" />
+    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="icon" type="image/png" href="images/sagestack_icon.png" />
+    <link href="SageStack.styles.css" rel="stylesheet" />
+</head>
+
+<body>
+    <div id="app">
+        <!--initial-content-->
+        <div class="loader" role="status" aria-label="Loading SageStack">
+            <div class="loader-hand" aria-hidden="true">
+                <div class="loader-card"><img src="images/sagestack_icon.png" alt="" fetchpriority="high"></div>
+            </div>
+            <strong class="loader-brand" aria-hidden="true">SageStack</strong>
+            <div class="loader-progress" aria-hidden="true">
+                <div class="loader-track"></div>
+                <span class="loader-status">Loading</span>
+            </div>
+        </div>
+        <!--end-initial-content-->
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss">🗙</span>
+    </div>
+    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

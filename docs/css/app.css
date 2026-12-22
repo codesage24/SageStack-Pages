@@ -84,6 +84,9 @@ main.shell:has(.game-table) { position: relative; flex: 1; min-height: 0; width:
 #blazor-error-ui .dismiss { float: right; cursor: pointer; }
 
 .workspace { max-width: 58rem; margin: clamp(2rem, 6vw, 5rem) auto; }
+.workspace.recovery { max-width: 32rem; }
+.recovery .workspace-editor { margin-top: 1.5rem; }
+.recovery .workspace-editor p { margin: 0; }
 .workspace h1 { font-size: clamp(3rem, 7vw, 5rem); letter-spacing: -.065em; margin: 0; line-height: 1; }
 .workspace h2 { margin-top: 2rem; letter-spacing: -.035em; }
 .workspace .subtitle { color: var(--muted); margin-bottom: 2rem; }

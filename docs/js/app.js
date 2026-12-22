@@ -14,6 +14,12 @@ window.getElementRect = (element) => {
 
 
 window.sageStack = {
+    takePasswordResetToken() {
+        const params = new URLSearchParams(location.hash.slice(1));
+        const token = params.get("token");
+        history.replaceState(history.state, "", location.pathname + location.search);
+        return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
+    },
     restoreAppearances(owner, choices) {
         for (const [category, id] of Object.entries(choices)) {
             const match = /^(Playmat|CardBack|Avatar|Pet|VictoryScreen|DefeatScreen-([a-zA-Z0-9-]+))$/.exec(category);
