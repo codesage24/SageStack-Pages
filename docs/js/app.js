@@ -14,6 +14,16 @@ window.getElementRect = (element) => {
 
 
 window.sageStack = {
+    restoreAppearances(owner, choices) {
+        for (const [category, id] of Object.entries(choices)) {
+            const match = /^(Playmat|CardBack|Avatar|Pet|VictoryScreen|DefeatScreen-([a-zA-Z0-9-]+))$/.exec(category);
+            if (!match) continue;
+            const kind = match[2] ? "DefeatScreen" : category;
+            const key = "SageStack." + kind + "/" + encodeURIComponent(owner) + (match[2] ? "/" + encodeURIComponent(match[2]) : "");
+            if (id === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, id);
+        }
+    },
     screenPreferences(victoryKey, defeatPrefix) {
         const screens = Object.create(null);
         const victory = localStorage.getItem(victoryKey);
@@ -30,13 +40,60 @@ window.sageStack = {
     }
 };
 
+async function deckFingerprint(json) {
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(json));
+    return Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, "0")).join("");
+}
+
 window.sageDecks = {
+    async openMenu(id, x, y) {
+        const { showMenu } = await import("./contextMenu.js");
+        const menu = document.getElementById(id);
+        if (menu) showMenu(menu, x, y);
+    },
+
     list(owner) {
         const prefix = "SageStack.Decks/" + encodeURIComponent(owner) + "/";
         return Object.keys(localStorage)
             .filter(key => key.startsWith(prefix))
             .map(key => localStorage.getItem(key))
             .filter(value => value !== null);
+    },
+
+    async migrate(owner, id, revision, json, upload) {
+        const prefix = "SageStack.Decks/" + encodeURIComponent(owner) + "/";
+        const key = prefix + id;
+        return navigator.locks.request(prefix, async () => {
+            const original = localStorage.getItem(key);
+            if (original === null || (JSON.parse(original).revision ?? 0) !== revision) return "conflict";
+            const pending = "SageStack.DeckMigration/" + encodeURIComponent(owner) + "/" + id;
+            const previous = JSON.parse(localStorage.getItem(pending));
+            const fingerprints = new Set(previous?.revision === revision ? previous.fingerprints : []);
+            fingerprints.add(await deckFingerprint(json));
+            localStorage.setItem(pending, JSON.stringify({ revision, fingerprints: [...fingerprints] }));
+            if (!await upload.invokeMethodAsync("ConfirmUpload")) return "failed";
+            if (localStorage.getItem(key) !== original) return "conflict";
+            localStorage.removeItem(key);
+            localStorage.removeItem(pending);
+            return "saved";
+        });
+    },
+
+    async finishMigration(owner, id, confirmedJson) {
+        const prefix = "SageStack.Decks/" + encodeURIComponent(owner) + "/";
+        const pending = "SageStack.DeckMigration/" + encodeURIComponent(owner) + "/" + id;
+        return navigator.locks.request(prefix, async () => {
+            const intent = JSON.parse(localStorage.getItem(pending));
+            const local = JSON.parse(localStorage.getItem(prefix + id));
+            if (!intent || !local || (local.revision ?? 0) !== intent.revision || !intent.fingerprints.includes(await deckFingerprint(confirmedJson))) return false;
+            localStorage.removeItem(prefix + id);
+            localStorage.removeItem(pending);
+            return true;
+        });
+    },
+
+    notifyRemoteChange(owner) {
+        localStorage.setItem("SageStack.RemoteDeckChange/" + encodeURIComponent(owner), crypto.randomUUID());
     },
 
     async cacheAlchemyCount(owner, id, revision, count) {
@@ -56,7 +113,7 @@ window.sageDecks = {
         const key = prefix + id;
         return navigator.locks.request(prefix, () => {
             const saved = localStorage.getItem(key);
-            const currentRevision = saved === null ? 0 : JSON.parse(saved).revision;
+            const currentRevision = saved === null ? 0 : (JSON.parse(saved).revision ?? 0);
             if (currentRevision !== revision) {
                 return "conflict";
             }
@@ -70,6 +127,7 @@ window.sageDecks = {
             else {
                 localStorage.setItem(key, json);
             }
+            localStorage.removeItem("SageStack.DeckMigration/" + encodeURIComponent(owner) + "/" + id);
             return "saved";
         });
     }

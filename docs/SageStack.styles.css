@@ -282,8 +282,11 @@ p[b-3hki00kru6] { overflow-wrap: anywhere; }
     border: 1px solid var(--line);
     border-radius: .65rem;
 }
-.deck-menu[b-9ohn33yv37] { inset: auto; position-area: top span-left; position-try-fallbacks: flip-block; justify-self: end; margin: .25rem 0; padding: .3rem; }
-.deck-menu button[b-9ohn33yv37] { border: 0; color: var(--error); background: transparent; }
+.deck-menu[b-9ohn33yv37] { position: fixed; inset: auto; margin: 0; padding: .3rem; }
+.deck-menu button[b-9ohn33yv37] { display: block; width: 100%; text-align: left; border: 0; color: var(--ink); background: transparent; }
+.deck-menu button:hover:enabled[b-9ohn33yv37], .deck-menu button:focus-visible[b-9ohn33yv37] { background: var(--warning-bg); }
+.deck-menu button:disabled[b-9ohn33yv37] { opacity: .55; }
+.deck-menu .delete-action[b-9ohn33yv37] { color: var(--error); }
 dialog[b-9ohn33yv37] { width: min(30rem, 92vw); padding: 1.25rem; }
 dialog[b-9ohn33yv37]::backdrop { background: rgb(10 7 16 / 68%); }
 dialog h2[b-9ohn33yv37] { margin: 0; }

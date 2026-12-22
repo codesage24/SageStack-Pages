@@ -1,7 +1,8 @@
 export function watchDeckChanges(owner, lobby) {
     const prefix = "SageStack.Decks/" + encodeURIComponent(owner) + "/";
+    const remoteChange = "SageStack.RemoteDeckChange/" + encodeURIComponent(owner);
     const onStorage = event => {
-        if (event.storageArea === localStorage && (event.key === null || event.key.startsWith(prefix))) {
+        if (event.storageArea === localStorage && (event.key === null || event.key === remoteChange || event.key.startsWith(prefix))) {
             lobby.invokeMethodAsync("DecksChanged");
         }
     };
