@@ -194,6 +194,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         return battlefieldTargets.get(target)?.(point.clientX, point.clientY);
     }
     const images = new Map();
+    const cardThumbnails = new WeakMap();
     let imageRenderFrame = null;
     const iconUrls = new Map(counterTypes.filter(isIconCounter)
         .map(kind => [kind, "images/counters/count-" + kind.toLowerCase().replaceAll(" ", "-") + ".svg"]));
@@ -618,6 +619,33 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         return img;
     }
 
+    function tabletopImage(art, width, height) {
+        const ratio = layer.getCanvas().getPixelRatio();
+        const scale = Math.max(width * ratio / art.naturalWidth, height * ratio / art.naturalHeight);
+        if (scale <= 0 || scale > 0.5) { return art; }
+
+        // Halve the image in steps so thin strokes contribute to the thumbnail
+        // instead of disappearing between samples in a single large reduction.
+        const steps = Math.floor(Math.log2(1 / scale));
+        const cached = cardThumbnails.get(art);
+        if (cached?.steps === steps) { return cached.image; }
+
+        let source = art;
+        for (let step = 1; step <= steps; step++) {
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.ceil(art.naturalWidth / 2 ** step));
+            canvas.height = Math.max(1, Math.ceil(art.naturalHeight / 2 ** step));
+            const context = canvas.getContext("2d");
+            if (!context) { return art; }
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = "high";
+            context.drawImage(source, 0, 0, canvas.width, canvas.height);
+            source = canvas;
+        }
+        cardThumbnails.set(art, { steps, image: source });
+        return source;
+    }
+
     function affectedCards(method, args) {
         if (method === "MoveGroup") { return Object.keys(args[0]); }
         if (method === "SetTapped" && args[2]?.length) { return args[2]; }
@@ -711,7 +739,14 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         }
         // The pile's CSS content box is the card slot, inside its dashed border and padding.
         const slot = getComputedStyle(pile);
-        const w = parseFloat(slot.width), h = parseFloat(slot.height);
+        const slotWidth = parseFloat(slot.width), slotHeight = parseFloat(slot.height);
+        const boardScale = Math.min(state.fieldSize / 100, Math.max(1, Math.min(board.width, board.height) / slotHeight));
+        const boardWidth = slotWidth * boardScale, boardHeight = slotHeight * boardScale;
+        const handArea = zones.get("hand");
+        const handMinHeight = parseFloat(getComputedStyle(seat.querySelector('[data-zone="hand"]')).minHeight);
+        const handScale = state.own ? Math.min((handMinHeight || slotHeight) / slotHeight,
+            Math.max(1, handArea.width - 8) / slotWidth) : 1;
+        const handWidth = slotWidth * handScale;
         battlefieldTargets.set(seat, (clientX, clientY) => {
             if (host.dataset.conceded === "true") { return null; }
             const bounds = stage.content.getBoundingClientRect();
@@ -720,17 +755,18 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             const y = (clientY - bounds.top) * height / bounds.height - board.y;
             if (x < 0 || y < 0 || x >= board.width || y >= board.height) { return null; }
             const fraction = (offset, span) => Math.max(0, Math.min(1, offset / Math.max(1, span)));
-            return { seat, id: host.dataset.playerId, clientX, clientY, w: w * bounds.width / width, h: h * bounds.height / height,
-                x: fraction(x - w / 2, board.width - w), y: fraction(y - h / 2, board.height - h) };
+            return { seat, id: host.dataset.playerId, clientX, clientY, w: boardWidth * bounds.width / width, h: boardHeight * bounds.height / height,
+                x: fraction(x - boardWidth / 2, board.width - boardWidth), y: fraction(y - boardHeight / 2, board.height - boardHeight) };
         });
-        const outline = new K.Rect({ width: w, height: h, offsetX: w / 2, offsetY: h / 2,
-            cornerRadius: 5, stroke: "#fff", strokeWidth: 3, listening: false, visible: false });
+        const outline = new K.Rect({ cornerRadius: 5, stroke: "#fff", strokeWidth: 3, listening: false, visible: false });
         layer.add(outline);
         let highlighted;
         function highlight(group) {
             if (dragMotion.has(group) || drawMotion.has(group)) { return; }
             updatePreview(group.getAttr("previewUrl"), group.getAttr("isToken"));
             highlighted = group;
+            outline.size(group.getChildren()[0].size());
+            outline.offset(group.offset());
             outline.position(group.position());
             outline.rotation(group.rotation());
             outline.moveToTop();
@@ -750,7 +786,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             let handOffset = 0;
             if (active && pointerX != null) {
                 // Keep the pointer on the chosen card when switching to a displaced neighbor.
-                const reach = Math.max(0, w / 2 - 2);
+                const reach = Math.max(0, handWidth / 2 - 2);
                 const center = Math.max(pointerX - reach, Math.min(active.center, pointerX + reach));
                 handOffset = Math.max(active.left, Math.min(center, active.right)) - active.center;
             }
@@ -760,7 +796,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 let x = entry === active ? focusX : entry.center;
                 if (index >= 0 && i !== index) {
                     const distance = Math.abs(i - index);
-                    const gap = w + 5;
+                    const gap = handWidth + 5;
                     // Compress the remaining stack toward the edge in a crowded hand.
                     const sideCount = i < index ? index : handEntries.length - index - 1;
                     const room = i < index ? focusX - entry.left : entry.right - focusX;
@@ -777,8 +813,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         }
         function normalizedPosition(group) {
             const fraction = (offset, span) => Math.max(0, Math.min(1, offset / Math.max(1, span)));
-            return { x: fraction(group.x() - w / 2 - board.x, board.width - w),
-                y: fraction(group.y() - h / 2 - board.y, board.height - h) };
+            return { x: fraction(group.x() - boardWidth / 2 - board.x, board.width - boardWidth),
+                y: fraction(group.y() - boardHeight / 2 - board.y, board.height - boardHeight) };
         }
         for (const id of rotations.keys()) {
             if (!battlefieldIds.has(id)) { rotations.delete(id); }
@@ -796,9 +832,11 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             }
             if (showsTopCardOnly(zone)) { visible = visible.slice(-1); }
             if (zone === "library" && !visible.length) { drawMotion.prepareTop(null); }
-            const commanderStep = zone === "command zone" ? w + parseFloat(slot.paddingLeft) : 0;
             const inHand = zone === "hand";
-            const handStep = Math.min(w * 0.8, Math.max(0, area.width - w - 8) / Math.max(1, visible.length - 1));
+            const w = inHand ? handWidth : zone === "battlefield" ? boardWidth : slotWidth;
+            const h = inHand ? slotHeight * handScale : zone === "battlefield" ? boardHeight : slotHeight;
+            const commanderStep = zone === "command zone" ? w + parseFloat(slot.paddingLeft) : 0;
+            const handStep = Math.min(own ? w + 2 : w * 0.8, Math.max(0, area.width - w - 8) / Math.max(1, visible.length - 1));
             const handStart = area.x + (area.width - w - handStep * (visible.length - 1)) / 2;
             function handSlot(x) {
                 return handStep > 0 ? Math.max(0, Math.min(handEntries.length, Math.round((x - handStart - w / 2) / handStep))) : 0;
@@ -875,7 +913,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                         group.setAttr("previewUrl", face);
                         group.setAttr("isToken", onBoard && card.isToken);
                     }
-                    group.add(new K.Image({ image: art, width: w, height: h, cornerRadius: 4, listening: false }));
+                    group.add(new K.Image({ image: tabletopImage(art, w, h), width: w, height: h, cornerRadius: 4, listening: false }));
                 } else {
                     group.add(new K.Text({ text: card.faceDown ? "Face down" : card.name || "SageStack", width: w, height: h, padding: 4,
                         fontSize: Math.max(9, w / 6), fill: "#fff", align: "center", verticalAlign: "middle", listening: false }));
@@ -1109,7 +1147,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     observer.observe(seat.querySelector(".card-zones"));
     for (const el of seat.querySelectorAll(".card-zone, .tax-row, .player-badge")) { observer.observe(el); }
     return {
-        update(cards, own, busy, back, hand, library) {
+        update(cards, own, busy, back, hand, library, fieldSize = 100) {
             if (disposed) { return; }
             if (busy || reducedMotion.matches || (state && own !== state.own)) {
                 drawMotion.clear(own === state?.own && !reducedMotion.matches);
@@ -1119,9 +1157,9 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 if (hidden === previous + 1) { drawMotion.observeDraw(hidden - 1); }
             }
             // A permanent changing in place leaves every other card's layout and handlers intact.
-            signature = JSON.stringify([cards.map(c => c.zone === "battlefield" ? c.id : c), own, back, hand, library]);
+            signature = JSON.stringify([cards.map(c => c.zone === "battlefield" ? c.id : c), own, back, hand, library, fieldSize]);
             const busyChanged = busy !== state?.busy;
-            state = { cards, own, busy, back, hand, library };
+            state = { cards, own, busy, back, hand, library, fieldSize };
             if (selection && cardMenu.matches(":popover-open") && !available(selection.card, selection.zone)) {
                 hideMenu(cardMenu);
             }

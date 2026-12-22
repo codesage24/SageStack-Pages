@@ -81,6 +81,10 @@ export function connectTable(table, receiver) {
     const root = table.closest(".game-table");
     const shortcuts = new AbortController();
     listenForPassTurn(table, root, targeting.fields, shortcuts.signal);
+    const settings = root.querySelector("#table-settings");
+    settings?.addEventListener("pointerleave", event => {
+        if (event.pointerType === "mouse") { settings.hidePopover(); }
+    }, { signal: shortcuts.signal });
     let view, seat;
     return {
         layoutChanged() {
