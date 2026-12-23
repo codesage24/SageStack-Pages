@@ -1426,20 +1426,37 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
                 var(--mat-image) center / var(--mat-sizing, 100% 100%) no-repeat, #131321;
     box-shadow: inherit;
 }
-.table-layer[data-fit-board][b-gmqn555iaq] {
-    inset: var(--mat-top, 0) auto auto var(--mat-left, 0);
-    width: var(--mat-width, 100%); height: var(--mat-height, 100%);
-    background: var(--mat-image) center / 100% 100% no-repeat;
-    box-shadow: none;
-}
 .playmat-surface[b-gmqn555iaq]  .playmat-effect { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 /* /Components/Playmats/TheThirteenthChime.razor.rz.scp.css */
 .parlor[b-vthwn8njbi] { display: contents; }
 .parlor-table[b-vthwn8njbi] {
     display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: radial-gradient(ellipse, #39252c, #18131b); box-shadow: inherit;
+    box-shadow: inherit;
 }
 .parlor[b-vthwn8njbi]  .parlor-scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.parlor-table[b-vthwn8njbi]  .table-layer {
+    /* All eight props lie above the bottom 8% of the painting. */
+    --room-fraction: .92;
+    --tray-top: var(--card-tray-top, 92%);
+    background: #21181b;
+}
+.parlor-table[b-vthwn8njbi]  .table-layer::before,
+.parlor-table[b-vthwn8njbi]  .parlor-scene {
+    height: calc(var(--tray-top) / var(--room-fraction));
+}
+.parlor-table[b-vthwn8njbi]  .table-layer::before,
+.parlor-table[b-vthwn8njbi]  .table-layer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--mat-image) center top / 100% 100% no-repeat;
+}
+.parlor-table[b-vthwn8njbi]  .table-layer::after {
+    top: var(--tray-top);
+    background-position: center bottom;
+    background-size: 100% calc(100% / (1 - var(--room-fraction)));
+}
+.parlor-table[b-vthwn8njbi]::after { content: ""; position: absolute; inset: 0; box-shadow: inherit; }
 .parlor[b-vthwn8njbi]  .parlor-prop { position: absolute; padding: 0; border: 0; border-radius: .3rem; background: transparent; cursor: pointer; }
 .parlor[b-vthwn8njbi]  .parlor-prop:focus-visible { outline: 2px solid #f9d98c; outline-offset: -2px; }
 /* /Components/Shared/DiscordJoinButton.razor.rz.scp.css */
