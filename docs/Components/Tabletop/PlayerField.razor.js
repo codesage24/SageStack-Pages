@@ -1,7 +1,6 @@
 import "../../js/konva.min.js";
 
 import { showMenu, hideMenu } from "../../js/contextMenu.js";
-import { playmatEffects } from "../../js/playmatEffects.js";
 import { createBattlefieldSelection } from "../../js/battlefieldSelection.js";
 import { createCardDragMotion } from "../../js/cardDragMotion.js";
 import { createLibraryDrawMotion } from "../../js/libraryDrawMotion.js";
@@ -138,6 +137,24 @@ const battlefieldTargets = new WeakMap();
 // Keep the local player's ordering when Focused View unmounts their field.
 const handOrders = new WeakMap();
 
+// Fit the entire illustration in the larger space beside or below the player badge.
+function fitPlaymat(seat, board, badge, tray, aspectRatio) {
+    const bottom = Math.min(board.y + board.height, tray.y) - 3;
+    function available(x, y) {
+        const width = Math.max(1, board.x + board.width - x);
+        const height = Math.max(1, bottom - y);
+        const w = Math.min(width, height * 2.6);
+        const h = Math.min(height, w / aspectRatio);
+        return { left: x + (width - w) / 2, top: y + (height - h) / 2, width: w, height: h };
+    }
+    const below = available(board.x, Math.max(board.y, badge.y + badge.height + 2));
+    const beside = available(Math.max(board.x, badge.x + badge.width + 3), board.y);
+    const box = below.width * below.height > beside.width * beside.height ? below : beside;
+    for (const [property, value] of Object.entries(box)) {
+        seat.style.setProperty("--mat-" + property, value + "px");
+    }
+}
+
 export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     const K = globalThis.Konva;
     const stage = new K.Stage({ container: host, width: 1, height: 1 });
@@ -244,14 +261,18 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         render();
     }
     reducedMotion.addEventListener("change", onMotionPreferenceChanged);
-    stage.on("click", ({ target, evt }) => {
-        const effect = playmatEffects.get(seat.dataset.playmat);
-        if (!effect || multiSelect.boxed || target !== stage || evt.button !== 0 || !state?.own || state.busy || reducedMotion.matches) { return; }
-        const { clientX, clientY } = evt;
+    stage.on("click tap", ({ target, evt }) => {
+        if (!state?.own || state.busy || multiSelect.boxed || target !== stage ||
+            (evt.button != null && evt.button !== 0)) { return; }
+        const surface = seat.querySelector("[data-playmat-interactive]");
+        if (!surface) { return; }
+        const { clientX, clientY } = evt.changedTouches?.[0] ?? evt;
         if (!battlefieldTargets.get(seat)?.(clientX, clientY)) { return; }
         const badge = seat.querySelector(".player-badge").getBoundingClientRect();
         if (clientX >= badge.left && clientX < badge.right && clientY >= badge.top && clientY < badge.bottom) { return; }
-        effect(host, stage.getPointerPosition());
+        surface.dispatchEvent(new CustomEvent("playmat-click", {
+            detail: { clientX, clientY, touch: !!evt.changedTouches || evt.pointerType === "touch" }
+        }));
     });
     const rotations = new Map();
     let handEntries = [];
@@ -726,6 +747,10 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         const top = 6;
         const board = { x: left, y: top, width: Math.max(1, right - left), height: Math.max(1, zones.get("hand").y - top) };
         zones.set("battlefield", board);
+        const fitBoard = seat.querySelector("[data-fit-board]");
+        if (fitBoard) {
+            fitPlaymat(seat, board, rect(seat.querySelector(".player-badge")), trayBounds, Number(fitBoard.dataset.fitBoard));
+        }
         function dropZone(event) {
             const point = event?.changedTouches?.[0] ?? event;
             if (!Number.isFinite(point?.clientX) || !Number.isFinite(point?.clientY)) { return null; }

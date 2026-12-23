@@ -112,7 +112,6 @@ main.shell:has(.game-table) { position: relative; flex: 1; min-height: 0; width:
 .lobby-heading a { margin-inline-start: auto; color: var(--violet); font-weight: 650; }
 .workspace select { font: inherit; color: var(--ink); background: var(--surface); padding: .6rem; border: 1px solid var(--field-line); border-radius: .45rem; }
 
-.playmat-effect { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 
 .table-context-menu {
     position: fixed; inset: auto; margin: 0; min-width: 10rem; padding: .35rem;

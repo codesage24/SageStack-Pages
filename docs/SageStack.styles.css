@@ -86,16 +86,6 @@ p[b-3hki00kru6] { overflow-wrap: anywhere; }
 }
 
 .preview img[b-jy2t4eu7rx], .message[b-jy2t4eu7rx] { grid-area: 1 / 1; }
-.preview .try-playmat[b-jy2t4eu7rx] {
-    grid-area: 1 / 1;
-    position: relative;
-    overflow: hidden;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-}
-.try-playmat:focus-visible[b-jy2t4eu7rx] { outline-offset: -3px; }
 .preview img[b-jy2t4eu7rx] { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .preview img.ready[b-jy2t4eu7rx] { opacity: 1; }
 .preview:is([data-kind="Playmat"], [data-kind="DefeatScreen"], [data-kind="VictoryScreen"])[b-jy2t4eu7rx] { aspect-ratio: 16 / 9; }
@@ -1425,6 +1415,33 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     68% { opacity: .85; transform: translate(12%, -30%) rotate(8deg); }
     100% { opacity: 0; transform: translate(24%, -90%) rotate(-7deg) scale(.65); }
 }
+/* /Components/Playmats/PlaymatSurface.razor.rz.scp.css */
+.playmat-surface[b-gmqn555iaq] { display: block; overflow: hidden; }
+.preview-button[b-gmqn555iaq], .preview-layer[b-gmqn555iaq] { grid-area: 1 / 1; position: relative; }
+.preview-button[b-gmqn555iaq] { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.preview-button:focus-visible[b-gmqn555iaq] { outline-offset: -3px; }
+.table-layer[b-gmqn555iaq] {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(to bottom, #131321db, transparent 5rem) top / 100% 5rem no-repeat,
+                var(--mat-image) center / var(--mat-sizing, 100% 100%) no-repeat, #131321;
+    box-shadow: inherit;
+}
+.table-layer[data-fit-board][b-gmqn555iaq] {
+    inset: var(--mat-top, 0) auto auto var(--mat-left, 0);
+    width: var(--mat-width, 100%); height: var(--mat-height, 100%);
+    background: var(--mat-image) center / 100% 100% no-repeat;
+    box-shadow: none;
+}
+.playmat-surface[b-gmqn555iaq]  .playmat-effect { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+/* /Components/Playmats/TheThirteenthChime.razor.rz.scp.css */
+.parlor[b-vthwn8njbi] { display: contents; }
+.parlor-table[b-vthwn8njbi] {
+    display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse, #39252c, #18131b); box-shadow: inherit;
+}
+.parlor[b-vthwn8njbi]  .parlor-scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.parlor[b-vthwn8njbi]  .parlor-prop { position: absolute; padding: 0; border: 0; border-radius: .3rem; background: transparent; cursor: pointer; }
+.parlor[b-vthwn8njbi]  .parlor-prop:focus-visible { outline: 2px solid #f9d98c; outline-offset: -2px; }
 /* /Components/Shared/DiscordJoinButton.razor.rz.scp.css */
 .discord-join[b-mdqxyh4lsl] {
     display: inline-flex;
@@ -1986,7 +2003,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 }
 .game-table[data-view="focused"] .card-zones[b-qalsnma0s6] { --card-height: clamp(2.6rem, min(18dvh, 16cqw), 11rem); }
 .game-table[data-view="focused"] .player-badge[b-qalsnma0s6] { max-width: calc(100% - 3.4rem); }
-.game-table[data-view="focused"] .zone[style][b-qalsnma0s6] { background-size: 100% 5rem, cover; }
+.game-table[data-view="focused"][b-qalsnma0s6] { --mat-sizing: cover; }
 .game-table[data-view="focused"][b-qalsnma0s6]  .card-preview {
     right: calc(var(--seat-rail-width) + .65rem);
     max-width: calc(100vw - var(--seat-rail-width) - 1rem);
@@ -2222,12 +2239,8 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 .zone span[b-qalsnma0s6] { display: block; color: var(--muted); font-size: .875rem; }
 .identity > span[b-qalsnma0s6], .identity > h3[b-qalsnma0s6] { color: var(--player-name-color, #e4deeb); }
 .zone small[b-qalsnma0s6] { color: var(--violet); }
-.zone[style][b-qalsnma0s6] {
-    background: linear-gradient(to bottom, #131321db, transparent 5rem) top / 100% 5rem no-repeat,
-                var(--playmat) center / 100% 100% no-repeat, #131321;
-    color: white;
-}
-.zone[style] span[b-qalsnma0s6], .zone[style] small[b-qalsnma0s6] { color: white; text-shadow: 0 1px 3px #111; }
+.zone[data-playmat][b-qalsnma0s6] { isolation: isolate; color: white; background-color: #17131a; }
+.zone[data-playmat] span[b-qalsnma0s6], .zone[data-playmat] small[b-qalsnma0s6] { color: white; text-shadow: 0 1px 3px #111; }
 
 .zone[b-qalsnma0s6] { position: relative; }
 .turn-pet[b-qalsnma0s6] {
