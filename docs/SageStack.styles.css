@@ -1470,6 +1470,11 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
 .parlor-table[b-vthwn8njbi]::after { content: ""; position: absolute; inset: 0; box-shadow: inherit; }
 .parlor[b-vthwn8njbi]  .parlor-prop { position: absolute; padding: 0; border: 0; border-radius: .3rem; background: transparent; cursor: pointer; }
 .parlor[b-vthwn8njbi]  .parlor-prop:focus-visible { outline: 2px solid #f9d98c; outline-offset: -2px; }
+
+.parlor[b-vthwn8njbi]  .parlor-scene { isolation: isolate; }
+.parlor[b-vthwn8njbi]  :is([data-part="print"], [data-part^="finger"], [data-part="face"], [data-part="fog"]) { mix-blend-mode: screen; }
+.parlor[b-vthwn8njbi]  [data-part="wisp"] { transition: transform 300ms ease-out; }
+.parlor[b-vthwn8njbi]  [data-part="turnHead"] { transform-origin: 1553px 726px; transition: transform 380ms ease-out; }
 /* /Components/Shared/DiscordJoinButton.razor.rz.scp.css */
 .discord-join[b-mdqxyh4lsl] {
     display: inline-flex;
