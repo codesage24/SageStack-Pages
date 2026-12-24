@@ -202,6 +202,32 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     const pendingTaps = new Map();
     let renderedStructure, patchBattlefield, refreshFieldHover;
 
+    let foilCard, foilBand, foilTween;
+    function clearFoil() {
+        foilTween?.destroy();
+        foilBand?.destroy();
+        foilCard = foilBand = foilTween = null;
+    }
+
+    function hoverFoil(group) {
+        if (foilCard === group) { return; }
+        clearFoil();
+        if (!group?.getAttr("rareBack") || reducedMotion.matches) { return; }
+        foilCard = group;
+        const { width, height } = group.getChildren()[0].size();
+        const band = width * .48;
+        foilBand = new K.Group({ clipX: 0, clipY: 0, clipWidth: width, clipHeight: height, listening: false });
+        const shine = new K.Rect({ x: -band - height * .32, width: band, height, skewX: .32,
+            fillLinearGradientStartPoint: { x: 0, y: 0 }, fillLinearGradientEndPoint: { x: band, y: 0 },
+            fillLinearGradientColorStops: [0, "transparent", .3, "#9cefff40", .5, "#fff2c780", .7, "#d4a9ff40", 1, "transparent"],
+            listening: false });
+        group.add(foilBand);
+        foilBand.add(shine);
+        foilTween = new K.Tween({ node: shine, x: width, duration: .85, easing: K.Easings.EaseOut,
+            onFinish: () => { foilTween.destroy(); foilBand.destroy(); foilTween = foilBand = null; } });
+        foilTween.play();
+    }
+
     function isPending(id, zone) {
         return pending.has(id) || (zone === "library" && pending.has("library"));
     }
@@ -718,6 +744,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         const handOffsets = new Map(handEntries.map(entry => [entry.key, entry.group.x() - entry.center]));
         handEntries = [];
         slides.clear();
+        clearFoil();
         layer.destroyChildren();
         permanents.clear();
         // Anchor permanents to the same DOM layout as the piles, including during a canvas resize.
@@ -768,6 +795,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         function highlight(group) {
             if (dragMotion.has(group) || drawMotion.has(group)) { return; }
             updatePreview(group.getAttr("previewUrl"), group.getAttr("isToken"));
+            hoverFoil(group);
             highlighted = group;
             outline.size(group.getChildren()[0].size());
             outline.offset(group.offset());
@@ -913,6 +941,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 const url = card.faceDown ? back : face || (!card.name && back);
                 const art = url && image(url);
                 if (art) {
+                    group.setAttr("rareBack", state.rareBack && (card.faceDown || (!face && !card.name)));
                     if (!card.faceDown && face && (own || !inHand || card.handRevealed)) {
                         group.setAttr("previewUrl", face);
                         group.setAttr("isToken", onBoard && card.isToken);
@@ -999,6 +1028,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     highlight(group);
                 });
                 group.on("mouseleave", () => {
+                    if (foilCard === group) { clearFoil(); }
                     updatePreview(null);
                     if (handEntry && !dragging) { spreadHand(null); }
                     outline.hide();
@@ -1026,6 +1056,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     drawMotion.interrupt(group);
                     ownsDrag = true;
                     dragging = true;
+                    clearFoil();
                     updatePreview(null);
                     outline.hide();
                     stage.content.title = "";
@@ -1121,8 +1152,9 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 updateCursor(target);
                 const group = target?.findAncestor(".field-card");
                 spreadHand(handEntries.find(entry => entry.group === group), pointer.x);
-                if (group) { highlight(group); } else { updatePreview(null); }
+                if (group) { highlight(group); } else { clearFoil(); updatePreview(null); }
             } else {
+                clearFoil();
                 updateCursor(null);
                 updatePreview(null);
                 spreadHand(null);
@@ -1151,7 +1183,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     observer.observe(seat.querySelector(".card-zones"));
     for (const el of seat.querySelectorAll(".card-zone, .tax-row, .player-badge")) { observer.observe(el); }
     return {
-        update(cards, own, busy, back, hand, library, fieldSize = 100) {
+        update(cards, own, busy, back, hand, library, fieldSize = 100, rareBack = false) {
             if (disposed) { return; }
             if (busy || reducedMotion.matches || (state && own !== state.own)) {
                 drawMotion.clear(own === state?.own && !reducedMotion.matches);
@@ -1161,9 +1193,9 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 if (hidden === previous + 1) { drawMotion.observeDraw(hidden - 1); }
             }
             // A permanent changing in place leaves every other card's layout and handlers intact.
-            signature = JSON.stringify([cards.map(c => c.zone === "battlefield" ? c.id : c), own, back, hand, library, fieldSize]);
+            signature = JSON.stringify([cards.map(c => c.zone === "battlefield" ? c.id : c), own, back, hand, library, fieldSize, rareBack]);
             const busyChanged = busy !== state?.busy;
-            state = { cards, own, busy, back, hand, library, fieldSize };
+            state = { cards, own, busy, back, hand, library, fieldSize, rareBack };
             if (selection && cardMenu.matches(":popover-open") && !available(selection.card, selection.zone)) {
                 hideMenu(cardMenu);
             }
@@ -1191,6 +1223,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         },
         destroy() {
             disposed = true;
+            clearFoil();
             cancelImageRender();
             document.removeEventListener("keydown", onCardShortcut);
             multiSelect.destroy();

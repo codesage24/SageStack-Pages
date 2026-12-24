@@ -98,6 +98,15 @@ p[b-3hki00kru6] { overflow-wrap: anywhere; }
 .message[b-jy2t4eu7rx]::first-letter { text-transform: uppercase; }
 
 @media (prefers-reduced-motion: no-preference) {
+    :is(label:hover, label:focus-within, a:hover, a:focus-visible) .preview[data-rare-back][data-state="Ready"][b-jy2t4eu7rx]::after {
+        content: "";
+        grid-area: 1 / 1;
+        pointer-events: none;
+        border-radius: inherit;
+        background: linear-gradient(112deg, transparent 40%, #9cefff40 46%, #fff2c780 50%, #d4a9ff40 54%, transparent 60%) 100% 0 / 350% 100%;
+        animation: rare-foil-b-jy2t4eu7rx 850ms ease-out both;
+    }
+    @keyframes rare-foil-b-jy2t4eu7rx { to { background-position: 0% 0; } }
     .preview[aria-busy="true"] .message[b-jy2t4eu7rx] { animation: pulse-b-jy2t4eu7rx 1.4s ease-in-out infinite alternate; }
     @keyframes pulse-b-jy2t4eu7rx { to { opacity: .65; } }
 }
