@@ -85,6 +85,8 @@ p[b-3hki00kru6] { overflow-wrap: anywhere; }
     background: var(--surface);
 }
 
+mythic-back-hover[b-jy2t4eu7rx] { grid-area: 1 / 1; min-width: 0; min-height: 0; z-index: 0; pointer-events: none; }
+mythic-back-hover canvas[b-jy2t4eu7rx] { display: block; width: 100%; height: 100%; }
 .preview img[b-jy2t4eu7rx], .message[b-jy2t4eu7rx] { grid-area: 1 / 1; }
 .preview img[b-jy2t4eu7rx] { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .preview img.ready[b-jy2t4eu7rx] { opacity: 1; }
