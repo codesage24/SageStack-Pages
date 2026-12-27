@@ -123,7 +123,10 @@ mythic-back-hover canvas[b-jy2t4eu7rx] { display: block; width: 100%; height: 10
 .bracket small[b-r5i5e65hku] { color: var(--muted); }
 .bracket a[b-r5i5e65hku] { color: inherit; }
 /* /Components/Decks/DeckEditor.razor.rz.scp.css */
-.builder[b-j0l2ht9v51] { border: 0; padding: 0; margin: 2rem 0; min-width: 0; }
+.builder[b-j0l2ht9v51] {
+    --alchemy-gradient: linear-gradient(115deg, #8753e6, #c59aff, #fff, #a16ae9, #f7f0ff, #8753e6);
+    border: 0; padding: 0; margin: 2rem 0; min-width: 0;
+}
 .settings[b-j0l2ht9v51], .search-row[b-j0l2ht9v51] { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem; }
 .settings[b-j0l2ht9v51] { padding: 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; }
 .settings label:first-child[b-j0l2ht9v51] { flex: 1 1 15rem; }
@@ -179,7 +182,7 @@ mythic-back-hover canvas[b-jy2t4eu7rx] { display: block; width: 100%; height: 10
         2px 2px 7px #54e9c799, -2px 2px 7px #9586ff99;
 }
 .builder[b-j0l2ht9v51]  .alchemy {
-    --trait-border: linear-gradient(115deg, #8753e6, #c59aff, #fff, #a16ae9, #f7f0ff, #8753e6);
+    --trait-border: var(--alchemy-gradient);
 }
 .builder[b-j0l2ht9v51]  .alchemy:not(.game-changer) {
     box-shadow: -2px -2px 7px #a665efbb, 2px 2px 8px #ecd9ffbb;
@@ -297,10 +300,17 @@ mythic-back-hover canvas[b-jy2t4eu7rx] { display: block; width: 100%; height: 10
 .list-name[b-j0l2ht9v51] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media screen and (forced-colors: none) {
     @supports (background-clip: text) {
-        .list-name[data-game-changer][b-j0l2ht9v51] {
-            background-image: linear-gradient(100deg, #a52645, #915010, #236a39, #06677c, #4349a4, #812879);
+        .list-name:is([data-alchemy], [data-game-changer])[b-j0l2ht9v51] {
             background-clip: text;
             color: transparent;
+        }
+        .list-name[data-alchemy][b-j0l2ht9v51] {
+            background-image: var(--alchemy-gradient);
+            -webkit-text-stroke: .65px #502c73;
+        }
+        [data-theme="dark"] .list-name[data-alchemy][b-j0l2ht9v51] { -webkit-text-stroke-width: 0; }
+        .list-name[data-game-changer][b-j0l2ht9v51] {
+            background-image: linear-gradient(100deg, #a52645, #915010, #236a39, #06677c, #4349a4, #812879);
         }
         [data-theme="dark"] .list-name[data-game-changer][b-j0l2ht9v51] {
             background-image: linear-gradient(100deg, #ff9aab, #ffd079, #8de0a3, #7cddec, #abaaff, #f4a6e0);
