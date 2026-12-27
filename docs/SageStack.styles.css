@@ -1524,6 +1524,11 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     68% { opacity: .85; transform: translate(12%, -30%) rotate(8deg); }
     100% { opacity: 0; transform: translate(24%, -90%) rotate(-7deg) scale(.65); }
 }
+/* /Components/Playmats/ParlorChair.razor.rz.scp.css */
+.rocking-chair[b-jtbv6tp1mr] { transform-box: view-box; transform-origin: 390px 820px; }
+.chair-hit[b-jtbv6tp1mr] { fill: transparent; pointer-events: none; }
+.chair-hit.preview-hit[b-jtbv6tp1mr] { pointer-events: fill; cursor: pointer; }
+.chair-hit:focus-visible[b-jtbv6tp1mr] { outline: none; stroke: #ffe396; stroke-width: 4; }
 /* /Components/Playmats/ParlorClock.razor.rz.scp.css */
 .clock-hit[b-hd7ps2dhfw] { fill: transparent; pointer-events: none; }
 .clock-hit.preview-hit[b-hd7ps2dhfw] { pointer-events: fill; cursor: pointer; }
@@ -1533,11 +1538,22 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     transform-box: view-box;
     transform-origin: 262px 228px;
 }
-.hour-hand[b-hd7ps2dhfw] { transform: rotate(var(--hour-angle, 0deg)); }
-.minute-hand[b-hd7ps2dhfw] { transform: rotate(var(--minute-angle, 0deg)); }
+.parlor-clock[data-playmat-interactive] .hour-hand[b-hd7ps2dhfw] {
+    --hand-offset: var(--hour-angle, 0deg);
+    animation: clock-turn-b-hd7ps2dhfw 720s steps(720, end) infinite;
+}
+.parlor-clock[data-playmat-interactive] .minute-hand[b-hd7ps2dhfw] {
+    --hand-offset: var(--minute-angle, 0deg);
+    animation: clock-turn-b-hd7ps2dhfw 60s steps(60, end) infinite;
+}
+@keyframes clock-turn-b-hd7ps2dhfw {
+    from { transform: rotate(var(--hand-offset)); }
+    to { transform: rotate(calc(var(--hand-offset) + 360deg)); }
+}
+.parlor-clock[data-paused] .hour-hand[b-hd7ps2dhfw],
+.parlor-clock[data-paused] .minute-hand[b-hd7ps2dhfw] { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: no-preference) {
-    .hour-hand[b-hd7ps2dhfw], .minute-hand[b-hd7ps2dhfw] { transition: transform 140ms ease-out; }
     .parlor-clock[data-playmat-interactive] .pendulum[b-hd7ps2dhfw] {
         transform-box: view-box;
         transform-origin: 260px 351px;
@@ -1545,8 +1561,23 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     }
     .parlor-clock[data-paused] .pendulum[b-hd7ps2dhfw] { animation-play-state: paused; }
     @keyframes pendulum-swing-b-hd7ps2dhfw {
-        from { transform: rotate(-5deg); }
-        to { transform: rotate(5deg); }
+        from { transform: rotate(-3deg); }
+        to { transform: rotate(3deg); }
+    }
+}
+/* /Components/Playmats/ParlorWindow.razor.rz.scp.css */
+.rain[b-w3888ytut3] { display: none; }
+
+.condensation[b-w3888ytut3] { opacity: 0; transition: opacity 6s ease-out; }
+.parlor-window[data-fogging] .condensation[b-w3888ytut3] { opacity: 1; transition: opacity 2.6s ease-in-out; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .rain[b-w3888ytut3] { display: inline; }
+    .rain-fine[b-w3888ytut3] { --fall: 97px; animation: rainfall-b-w3888ytut3 .56s linear -.31s infinite; }
+    .rain-near[b-w3888ytut3] { --fall: 119px; animation: rainfall-b-w3888ytut3 .39s linear -.12s infinite; }
+
+    @keyframes rainfall-b-w3888ytut3 {
+        to { transform: translateY(var(--fall)); }
     }
 }
 /* /Components/Playmats/PlaymatSurface.razor.rz.scp.css */
