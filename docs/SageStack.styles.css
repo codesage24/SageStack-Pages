@@ -1524,6 +1524,31 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     68% { opacity: .85; transform: translate(12%, -30%) rotate(8deg); }
     100% { opacity: 0; transform: translate(24%, -90%) rotate(-7deg) scale(.65); }
 }
+/* /Components/Playmats/ParlorClock.razor.rz.scp.css */
+.clock-hit[b-hd7ps2dhfw] { fill: transparent; pointer-events: none; }
+.clock-hit.preview-hit[b-hd7ps2dhfw] { pointer-events: fill; cursor: pointer; }
+.clock-hit:focus-visible[b-hd7ps2dhfw] { outline: none; stroke: #ffe396; stroke-width: 4; }
+
+.hour-hand[b-hd7ps2dhfw], .minute-hand[b-hd7ps2dhfw] {
+    transform-box: view-box;
+    transform-origin: 262px 228px;
+}
+.hour-hand[b-hd7ps2dhfw] { transform: rotate(var(--hour-angle, 0deg)); }
+.minute-hand[b-hd7ps2dhfw] { transform: rotate(var(--minute-angle, 0deg)); }
+
+@media (prefers-reduced-motion: no-preference) {
+    .hour-hand[b-hd7ps2dhfw], .minute-hand[b-hd7ps2dhfw] { transition: transform 140ms ease-out; }
+    .parlor-clock[data-playmat-interactive] .pendulum[b-hd7ps2dhfw] {
+        transform-box: view-box;
+        transform-origin: 260px 351px;
+        animation: pendulum-swing-b-hd7ps2dhfw 1.1s ease-in-out -0.55s infinite alternate;
+    }
+    .parlor-clock[data-paused] .pendulum[b-hd7ps2dhfw] { animation-play-state: paused; }
+    @keyframes pendulum-swing-b-hd7ps2dhfw {
+        from { transform: rotate(-5deg); }
+        to { transform: rotate(5deg); }
+    }
+}
 /* /Components/Playmats/PlaymatSurface.razor.rz.scp.css */
 .playmat-surface[b-gmqn555iaq] { display: block; overflow: hidden; }
 .preview-button[b-gmqn555iaq], .preview-layer[b-gmqn555iaq] { grid-area: 1 / 1; position: relative; }
@@ -1537,11 +1562,7 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
 }
 .playmat-surface[b-gmqn555iaq]  .playmat-effect { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 /* /Components/Playmats/TheThirteenthChime.razor.rz.scp.css */
-/* Room coordinates are CSS pixels. The window and top wall share a baseline. */
 .parlor[b-vthwn8njbi] {
-    --wall-height: 144px;
-    --window-width: 100px;
-    --left-width: 66px;
     position: absolute;
     inset: 0;
     z-index: -1;
@@ -1551,18 +1572,8 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     box-shadow: inherit;
 }
 
-.parlor img[b-vthwn8njbi] { position: absolute; display: block; max-width: none; max-height: none; object-fit: fill; }
-.floor[b-vthwn8njbi] { inset: 0; width: 100%; height: 100%; }
-.top-wall[b-vthwn8njbi] { top: 0; left: 0; width: max(0px, calc(100% - var(--window-width))); height: var(--wall-height); }
-.left-wall[b-vthwn8njbi] {
-    top: 0;
-    left: 0;
-    width: var(--left-width);
-    height: 100%;
-    /* Miter the two runs of molding where the walls meet. */
-    clip-path: polygon(0 0, 100% var(--wall-height), 100% 100%, 0 100%);
-}
-.window[b-vthwn8njbi] { top: 0; right: 0; width: var(--window-width); height: var(--wall-height); }
+.parlor-preview[b-vthwn8njbi] { position: relative; grid-area: 1 / 1; z-index: 0; }
+.parlor > svg[b-vthwn8njbi] { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .parlor[b-vthwn8njbi]::after { content: ""; position: absolute; inset: 0; box-shadow: inherit; }
 /* /Components/Shared/DiscordJoinButton.razor.rz.scp.css */
 .discord-join[b-mdqxyh4lsl] {
