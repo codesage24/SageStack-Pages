@@ -12,9 +12,7 @@ const zoneMenus = {
         "Permanent",
         ["Destroy", "graveyard"],
         ["Exile", "exile"],
-        ["Put on top of library", "library"],
-        ["Put in library X from the top", "libraryPosition"],
-        ["Put on bottom of library", "library", true]
+        ["Put", "choosePlacement"]
     ],
     hand: [
         "Hand",
@@ -34,7 +32,7 @@ const zoneMenus = {
         ["Mill", "graveyard", false, "M"],
         ["Exile Top", "exile", false, "E"],
         null,
-        ["View Top X", "viewLibrary", false, "V"],
+        ["View Top of Library", "viewLibrary", false, "V"],
         ["View All", "viewAll"],
         ["Reveal Top", "revealTop"],
         null,
@@ -505,20 +503,22 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         }
     }
 
-    async function openLibraryPosition(card) {
+    async function openLibraryPosition(card, fromBottom) {
         const limit = await receiver.invokeMethodAsync("LibraryPositionLimit", card.id);
         if (disposed || !limit || !available(card, "battlefield")) { return; }
         const dialog = seat.querySelector(".library-position");
         const form = dialog.querySelector("form");
         const input = form.elements.namedItem("position");
+        const end = fromBottom ? "bottom" : "top";
+        form.querySelector("label").textContent = `Position from the ${end}`;
         input.max = limit;
         input.value = Math.min(2, limit);
         dialog.querySelector("p").textContent = limit === 1
             ? "The library is empty. Use position 1."
-            : `1 is the top card. ${limit} is the bottom card.`;
+            : `1 is the ${end} card. ${limit} is the ${fromBottom ? "top" : "bottom"} card.`;
         form.onsubmit = event => {
             if (event.submitter?.value === "cancel" || !available(card, "battlefield")) { return; }
-            submit("PutInLibrary", card.id, input.valueAsNumber);
+            submit("PutInLibrary", card.id, input.valueAsNumber, fromBottom);
         };
         dialog.showModal();
         input.select();
@@ -555,6 +555,15 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         let [title, ...actions] = zoneMenus[zone];
         if (copyOnly) {
             actions = [["Create token copy", "createToken"]];
+        } else if (submenu === "choosePlacement") {
+            title = "Put";
+            actions = [
+                ["< Back", "back"],
+                ["On Top of Library", "library"],
+                ["In Library X From the Top", "libraryPosition"],
+                ["On Bottom of Library", "library", true],
+                ["In Library X From the Bottom", "libraryPosition", true]
+            ];
         } else if (submenu === "chooseController") {
             title = "Give control to";
             actions = [["< Back", "back"], ...recipients.map(entry => [entry.dataset.playerName, "giveControl", entry.dataset.previewSeat])];
@@ -631,7 +640,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 icon.className = "counter-icon";
                 button.prepend(icon);
             }
-            if (destination === "chooseCounter" || destination === "chooseRelated" || destination === "chooseController") {
+            if (destination === "choosePlacement" || destination === "chooseCounter" ||
+                destination === "chooseRelated" || destination === "chooseController") {
                 button.className = "submenu-trigger";
                 button.dataset.submenu = destination;
             }
@@ -650,7 +660,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     if (destination === "clearTargets") { return submit("ClearTargets", card.id); }
                     if (destination === "turnFaceUp") { return submit("TurnFaceUp", card.id); }
                     if (destination === "addStats") { return submit("AddPowerToughness", card.id); }
-                    if (destination === "libraryPosition") { return openLibraryPosition(card); }
+                    if (destination === "libraryPosition") { return openLibraryPosition(card, value); }
                     if (destination === "customCounter") { return openCustomCounter(card.id); }
                     if (destination === "counter") { return submit("ChangeCardCounter", card.id, label, false); }
                     if (destination === "clearCounters") { return submit("ClearCardCounters", card.id); }
