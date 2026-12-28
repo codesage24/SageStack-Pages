@@ -38,8 +38,12 @@ const zoneMenus = {
     "command zone": ["Commander", ["Play commander", "battlefield"], ["Move to hand", "hand"]]
 };
 
+function isPublicPile(zone) {
+    return zone === "graveyard" || zone === "exile";
+}
+
 function showsTopCardOnly(zone) {
-    return zone === "library" || zone === "graveyard" || zone === "exile";
+    return zone === "library" || isPublicPile(zone);
 }
 
 function hiddenHandSlots(count, visible) {
@@ -393,7 +397,11 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     }
 
     function available(card, zone) {
-        return state.own && !state.busy && !isPending(card.id, zone) && !dragging &&
+        return state.own && cardAvailable(card, zone);
+    }
+
+    function cardAvailable(card, zone) {
+        return !state.busy && !isPending(card.id, zone) && !dragging &&
             state.cards.some(c => c.id === card.id && c.zone === zone &&
                 (zone !== "battlefield" || c.tapped === card.tapped) && (zone !== "hand" || c.handRevealed === card.handRevealed)) &&
             (!showsTopCardOnly(zone) || state.cards.filter(c => c.zone === zone).at(-1)?.id === card.id);
@@ -509,15 +517,19 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     function openCardMenu(event, card, zone, submenu = null) {
         event.evt.preventDefault();
         event.evt.stopPropagation();
-        if (!available(card, zone)) { return; }
+        const canAct = card && available(card, zone);
+        const copyOnly = !state.own && zone === "battlefield" && cardAvailable(card, zone);
+        if (!canAct && !copyOnly && !isPublicPile(zone)) { return; }
         clearTokenPreview();
         updatePreview(null);
         const tokens = zone === "battlefield" && !card.faceDown ? card.relatedTokens ?? [] : [];
-        const tapIds = selectedIdsForTap(card);
+        const tapIds = zone === "battlefield" ? selectedIdsForTap(card) : null;
         const recipients = Array.from(seat.closest(".game-table").querySelectorAll(".seat-rail [data-transferable]"))
             .filter(entry => entry.dataset.previewSeat !== host.dataset.playerId);
         let [title, ...actions] = zoneMenus[zone];
-        if (submenu === "chooseController") {
+        if (copyOnly) {
+            actions = [["Create token copy", "createToken"]];
+        } else if (submenu === "chooseController") {
             title = "Give control to";
             actions = [["< Back", "back"], ...recipients.map(entry => [entry.dataset.playerName, "giveControl", entry.dataset.previewSeat])];
         } else if (submenu === "chooseCounter") {
@@ -554,8 +566,12 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 actions.push(["Flip card", "flipCard"]);
             }
         }
-        if (!submenu && recipients.length) { actions.push(null, ["Give control to", "chooseController"]); }
-        selection = { card, zone };
+        if (!submenu && canAct && recipients.length) { actions.push(null, ["Give control to", "chooseController"]); }
+        if (!submenu && isPublicPile(zone)) {
+            const view = ["View face-up cards", "viewPile"];
+            actions = canAct ? [view, null, ...actions] : [view];
+        }
+        selection = canAct || copyOnly ? { card, zone } : null;
         cardMenu.setAttribute("aria-label", title + " card actions");
         const heading = document.createElement("strong");
         heading.textContent = title;
@@ -600,6 +616,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     return;
                 }
                 hideMenu(cardMenu);
+                if (destination === "viewPile") { return receiver.invokeMethodAsync("OpenPublicPile", zone); }
+                if (destination === "createToken" && cardAvailable(card, zone)) { return submit("CreateToken", card.id); }
                 if (available(card, zone)) {
                     if (destination === "target") { return targeting.begin(card.id, event.evt.clientX, event.evt.clientY); }
                     if (destination === "giveControl") { return submit("GiveControl", card.id, zone, value, .5, .5); }
@@ -615,14 +633,13 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     if (destination === "revealTop") { return submit("RevealTop", card.id); }
                     if (destination === "shuffle") { return submit("ShuffleLibrary"); }
                     if (destination === "toggleTap") { return toggleTap(card); }
-                    if (destination === "createToken") { return submit("CreateToken", card.id); }
                     if (destination === "relatedToken") { return submit("CreateRelatedToken", card.id, value); }
                     if (destination === "flipCard") { return submit("FlipCard", card.id, !card.flipped); }
                     return moveOrReveal(card, zone, destination, value);
                 }
             };
             (counterList && destination !== "back" ? counterList : cardMenu).append(button);
-            if (destination === "chooseRelated" || (destination === "createToken" && !tokens.length)) {
+            if (destination === "chooseRelated" || (canAct && destination === "createToken" && !tokens.length)) {
                 cardMenu.append(document.createElement("hr"));
             }
         }
@@ -867,6 +884,11 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         }
         const boardNodes = new Map();
         for (const [zone, area] of zones) {
+            if (isPublicPile(zone)) {
+                const slotTarget = new K.Rect({ ...area, fill: "transparent" });
+                slotTarget.on("contextmenu", event => openCardMenu(event, null, zone));
+                layer.add(slotTarget);
+            }
             let visible = cards.filter(c => c.zone === zone);
             if (own && zone === "hand") {
                 visible = orderedHand(visible);
@@ -1047,7 +1069,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     if (handEntry && !dragging) { spreadHand(null); }
                     outline.hide();
                 });
-                if (own && zoneMenus[zone] && card.id) {
+                if ((own || onBoard || isPublicPile(zone)) && zoneMenus[zone] && card.id) {
                     group.on("contextmenu", event => openCardMenu(event, card, zone));
                 }
                 if ((onBoard || zone === "library") && movable) {
@@ -1210,7 +1232,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             signature = JSON.stringify([cards.map(c => c.zone === "battlefield" ? c.id : c), own, back, hand, library, fieldSize, backEffect]);
             const busyChanged = busy !== state?.busy;
             state = { cards, own, busy, back, hand, library, fieldSize, backEffect };
-            if (selection && cardMenu.matches(":popover-open") && !available(selection.card, selection.zone)) {
+            if (selection && cardMenu.matches(":popover-open") && !cardAvailable(selection.card, selection.zone)) {
                 hideMenu(cardMenu);
             }
             if (dragging) { return; }

@@ -465,6 +465,7 @@ dialog .buttons[b-9ohn33yv37] { justify-content: end; }
 .advanced summary[b-2882uw2uax] { cursor: pointer; font-weight: 700; }
 .advanced-fields[b-2882uw2uax] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; margin-top: 1rem; }
 .advanced-fields label[b-2882uw2uax], .advanced-fields input[b-2882uw2uax], .advanced-fields select[b-2882uw2uax] { min-width: 0; }
+.advanced-fields label[b-2882uw2uax] { position: relative; }
 .advanced-fields small[b-2882uw2uax] { grid-column: 1 / -1; color: var(--muted); }
 .advanced-fields input[b-2882uw2uax], .advanced-fields select[b-2882uw2uax] { height: 2.75rem; }
 /* /Components/Lobbies/GameLobby.razor.rz.scp.css */
@@ -538,11 +539,33 @@ dialog .buttons[b-9ohn33yv37] { justify-content: end; }
 .invite label[b-z8wl5pklp7] { flex: 1 1 15rem; min-width: 0; }
 .invite input[b-z8wl5pklp7] { width: 100%; }
 .invite small[b-z8wl5pklp7] { flex-basis: 100%; color: var(--muted); }
+/* /Components/Lobbies/LobbyRuleHighlight.razor.rz.scp.css */
+.rule-highlight[b-v3pdnl6o8w] {
+    position: absolute;
+    inset: -.2rem;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: .5rem;
+    outline: 2px solid var(--violet);
+    background: color-mix(in srgb, var(--violet) 10%, transparent);
+    opacity: 0;
+    animation: rule-changed-b-v3pdnl6o8w 2.5s ease-out;
+}
+
+@keyframes rule-changed-b-v3pdnl6o8w {
+    0%, 70% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rule-highlight[b-v3pdnl6o8w] { animation-timing-function: step-end; }
+}
 /* /Components/Lobbies/LobbySettingsEditor.razor.rz.scp.css */
 .host-form[b-4grrx99aby] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; margin-top: 2rem; }
 .settings[b-4grrx99aby] { margin: 0; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .settings > label[b-4grrx99aby], .settings > label > input[b-4grrx99aby] { min-width: 0; }
 .settings > .notes[b-4grrx99aby] { grid-column: 1 / -1; }
+.settings > label[b-4grrx99aby], .settings > .visibility[b-4grrx99aby] { position: relative; }
 @media (min-width: 48rem) {
     .settings[b-4grrx99aby] {
         grid-template-columns: minmax(0, 1.5fr) minmax(9rem, 1fr) minmax(0, 1.25fr);
@@ -1544,8 +1567,10 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
 }
 .parlor-clock[data-playmat-interactive] .minute-hand[b-hd7ps2dhfw] {
     --hand-offset: var(--minute-angle, 0deg);
-    animation: clock-turn-b-hd7ps2dhfw 60s steps(60, end) infinite;
+    animation: clock-turn-b-hd7ps2dhfw 60s steps(60, end) infinite, clock-beat-b-hd7ps2dhfw 1s linear infinite;
 }
+/* Each iteration signals the same boundary as a visible minute-hand step. */
+@keyframes clock-beat-b-hd7ps2dhfw { from {} to {} }
 @keyframes clock-turn-b-hd7ps2dhfw {
     from { transform: rotate(var(--hand-offset)); }
     to { transform: rotate(calc(var(--hand-offset) + 360deg)); }
@@ -2202,6 +2227,32 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     min-height: 0;
 }
 
+/* Three-player Split View reserves the lower-right seat for the game log. */
+.game-table.with-log-seat[b-qalsnma0s6] {
+    display: grid;
+    grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+}
+.with-log-seat .player-zones[b-qalsnma0s6] {
+    grid-area: 1 / 1 / -1 / -1;
+    display: grid;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.with-log-seat .table-row[b-qalsnma0s6] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.game-table.with-log-seat .table-sidebar[b-qalsnma0s6] {
+    grid-area: 2 / 2;
+    z-index: 4;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+.with-log-seat .table-sidebar[data-size="Collapsed"] #table-game-log[b-qalsnma0s6] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(4.5rem, 100%), 1fr));
+    align-content: start;
+}
+
 .zone[b-qalsnma0s6] {
     display: flex;
     flex-direction: column;
@@ -2667,6 +2718,25 @@ footer button:disabled[b-xucho9rfmu] { opacity: .55; cursor: default; }
     height: var(--counter-row-height);
     white-space: nowrap;
 }
+/* /Components/Tabletop/PublicPileViewer.razor.rz.scp.css */
+.pile-viewer[b-ho9k6n9wev] {
+    width: min(60rem, 92vw); max-height: 85dvh; box-sizing: border-box;
+    padding: 0; margin: auto; overflow: auto; overscroll-behavior: contain;
+    background: var(--panel); color: var(--ink); border: 1px solid var(--field-line); border-radius: .85rem;
+}
+.pile-viewer[b-ho9k6n9wev]::backdrop { background: rgb(12 9 18 / 72%); }
+header[b-ho9k6n9wev] {
+    position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem; padding: .75rem 1rem; background: var(--panel); border-bottom: 1px solid var(--field-line);
+}
+h2[b-ho9k6n9wev] { margin: 0; font-size: 1.2rem; }
+p[b-ho9k6n9wev] { margin: 1rem; }
+ol[b-ho9k6n9wev] {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+    gap: 1rem; padding: 1rem; margin: 0; list-style: none;
+}
+li[b-ho9k6n9wev] { display: grid; align-content: start; gap: .3rem; overflow-wrap: anywhere; }
+li img[b-ho9k6n9wev] { width: 100%; aspect-ratio: 63 / 88; object-fit: contain; border-radius: .5rem; }
 /* /Components/Tabletop/TableChoiceDialog.razor.rz.scp.css */
 dialog[b-tq1s1ysvu0] { position: fixed; inset: 0; margin: auto; z-index: 20; width: min(26rem, 92vw); padding: 1.25rem; border: 1px solid var(--field-line); border-radius: .8rem; color: var(--ink); background: var(--panel); }
 dialog[b-tq1s1ysvu0]::backdrop { background: rgb(12 8 18 / 70%); }
