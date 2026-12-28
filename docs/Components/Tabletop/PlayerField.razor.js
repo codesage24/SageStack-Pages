@@ -8,7 +8,14 @@ import { createLibraryDrawMotion } from "../../js/libraryDrawMotion.js";
 import { registerTargetField } from "./GameTable.razor.js";
 
 const zoneMenus = {
-    battlefield: ["Permanent", ["Destroy", "graveyard"], ["Exile", "exile"], ["Put on top of library", "library"], ["Put on bottom of library", "library", true]],
+    battlefield: [
+        "Permanent",
+        ["Destroy", "graveyard"],
+        ["Exile", "exile"],
+        ["Put on top of library", "library"],
+        ["Put in library X from the top", "libraryPosition"],
+        ["Put on bottom of library", "library", true]
+    ],
     hand: [
         "Hand",
         ["Play", "battlefield", false, "P"],
@@ -498,6 +505,25 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         }
     }
 
+    async function openLibraryPosition(card) {
+        const limit = await receiver.invokeMethodAsync("LibraryPositionLimit", card.id);
+        if (disposed || !limit || !available(card, "battlefield")) { return; }
+        const dialog = seat.querySelector(".library-position");
+        const form = dialog.querySelector("form");
+        const input = form.elements.namedItem("position");
+        input.max = limit;
+        input.value = Math.min(2, limit);
+        dialog.querySelector("p").textContent = limit === 1
+            ? "The library is empty. Use position 1."
+            : `1 is the top card. ${limit} is the bottom card.`;
+        form.onsubmit = event => {
+            if (event.submitter?.value === "cancel" || !available(card, "battlefield")) { return; }
+            submit("PutInLibrary", card.id, input.valueAsNumber);
+        };
+        dialog.showModal();
+        input.select();
+    }
+
     function openCustomCounter(id) {
         const dialog = seat.querySelector(".custom-counter");
         const form = dialog.querySelector("form");
@@ -624,6 +650,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     if (destination === "clearTargets") { return submit("ClearTargets", card.id); }
                     if (destination === "turnFaceUp") { return submit("TurnFaceUp", card.id); }
                     if (destination === "addStats") { return submit("AddPowerToughness", card.id); }
+                    if (destination === "libraryPosition") { return openLibraryPosition(card); }
                     if (destination === "customCounter") { return openCustomCounter(card.id); }
                     if (destination === "counter") { return submit("ChangeCardCounter", card.id, label, false); }
                     if (destination === "clearCounters") { return submit("ClearCardCounters", card.id); }
@@ -711,7 +738,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         if (method === "SetTapped" && args[2]?.length) { return args[2]; }
         if (method === "ShuffleLibrary") { return ["library"]; }
         const [id, from, to] = args;
-        if (method === "RevealTop" || (method === "Drop" && (from === "library" || to === "library")) ||
+        if (method === "RevealTop" || method === "PutInLibrary" || (method === "Drop" && (from === "library" || to === "library")) ||
             (method === "GiveControl" && from === "library")) { return [id, "library"]; }
         return [id];
     }
