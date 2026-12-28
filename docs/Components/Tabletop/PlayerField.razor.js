@@ -711,7 +711,6 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         }
         const img = images.get(url);
         if (!img.complete || !img.naturalWidth) { return null; }
-        // An initial draw can use a decoded image before its load event is delivered.
         img.onload = null;
         return img;
     }
@@ -1281,17 +1280,6 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 }
             } else {
                 render();
-            }
-        },
-        async finishInitialDraw() {
-            let imageCount;
-            do {
-                imageCount = images.size;
-                await Promise.allSettled(Array.from(images.values(), img => img.decode()));
-            } while (!disposed && imageCount !== images.size);
-            if (!disposed) {
-                render();
-                layer.draw();
             }
         },
         destroy() {

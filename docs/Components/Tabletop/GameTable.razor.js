@@ -1,11 +1,3 @@
-export async function prepareArtwork(urls) {
-    await Promise.allSettled(urls.map(url => {
-        const image = new Image();
-        image.src = url;
-        return image.decode();
-    }));
-}
-
 const targetingTables = new WeakMap();
 
 function targetingFor(table) {
