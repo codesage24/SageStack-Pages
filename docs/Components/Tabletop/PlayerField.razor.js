@@ -899,7 +899,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         const boardWidth = slotWidth * boardScale, boardHeight = slotHeight * boardScale;
         const handArea = zones.get("hand");
         const handMinHeight = parseFloat(getComputedStyle(seat.querySelector('[data-zone="hand"]')).minHeight);
-        const handScale = state.own ? Math.min((handMinHeight || slotHeight) / slotHeight,
+        const handScale = state.own || state.teammate ? Math.min((handMinHeight || slotHeight) / slotHeight,
             Math.max(1, handArea.width - 8) / slotWidth) : 1;
         const handWidth = slotWidth * handScale;
         battlefieldTargets.set(seat, (clientX, clientY) => {
@@ -962,7 +962,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 slideHandCard(entry.group, x);
             }
         }
-        const { cards, own, back, hand, library } = state;
+        const { cards, own, teammate, back, hand, library } = state;
         const battlefieldIds = new Set(cards.filter(c => c.zone === "battlefield").map(c => c.id));
         for (const id of multiSelect.ids) {
             if (!own || !battlefieldIds.has(id)) { multiSelect.ids.delete(id); }
@@ -1071,7 +1071,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 const art = url && image(url);
                 if (art) {
                     if (card.faceDown || (!face && !card.name)) { group.setAttr("backEffect", state.backEffect); }
-                    if (!card.faceDown && face && (own || !inHand || card.handRevealed)) {
+                    if (!card.faceDown && face && (own || teammate || !inHand || card.handRevealed)) {
                         group.setAttr("previewUrl", face);
                         group.setAttr("isToken", onBoard && card.isToken);
                     }
@@ -1313,7 +1313,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     for (const el of seat.querySelectorAll(".card-zone, .tax-row, .player-badge")) { observer.observe(el); }
     return {
         playSpotlight,
-        update(cards, own, busy, back, hand, library, fieldSize = 100, backEffect = null) {
+        update(cards, own, busy, back, hand, library, fieldSize = 100, backEffect = null, teammate = false) {
             if (disposed) { return; }
             if (busy || own !== state?.own) { finishClick(false); }
             if (busy || reducedMotion.matches || (state && own !== state.own)) {
@@ -1324,9 +1324,9 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 if (hidden === previous + 1) { drawMotion.observeDraw(hidden - 1); }
             }
             // A permanent changing in place leaves every other card's layout and handlers intact.
-            signature = JSON.stringify([cards.map(c => c.zone === "battlefield" ? c.id : c), own, back, hand, library, fieldSize, backEffect]);
+            signature = JSON.stringify([cards.map(c => c.zone === "battlefield" ? c.id : c), own, teammate, back, hand, library, fieldSize, backEffect]);
             const busyChanged = busy !== state?.busy;
-            state = { cards, own, busy, back, hand, library, fieldSize, backEffect };
+            state = { cards, own, teammate, busy, back, hand, library, fieldSize, backEffect };
             if (selection && cardMenu.matches(":popover-open") && !cardAvailable(selection.card, selection.zone)) {
                 hideMenu(cardMenu);
             }

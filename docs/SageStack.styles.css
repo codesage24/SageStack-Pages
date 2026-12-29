@@ -617,6 +617,13 @@ dialog .buttons[b-9ohn33yv37] { justify-content: end; }
 .settings textarea[b-4grrx99aby] { resize: none; }
 /* /Components/Lobbies/SeatGrid.razor.rz.scp.css */
 h2[b-7x2grbf25u] { margin: 0 0 1rem; }
+.team-seats[b-7x2grbf25u] { display: grid; gap: 1rem; }
+.team-seats h3[b-7x2grbf25u] { margin: 0 0 .45rem; }
+.team-seats .seat-grid[b-7x2grbf25u] { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.team-seats select[b-7x2grbf25u] { max-width: 100%; margin-top: .4rem; }
+@media (max-width: 32rem) {
+    .team-seats .seat-grid[b-7x2grbf25u] { grid-template-columns: minmax(0, 1fr); }
+}
 .seat-grid[b-7x2grbf25u] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: .7rem; list-style: none; padding: 0; }
 .seat-grid li[b-7x2grbf25u] { display: grid; align-content: start; gap: .25rem; padding: 1rem; min-height: 6.5rem; border: 1px dashed var(--field-line); border-radius: .65rem; overflow-wrap: anywhere; }
 .seat-grid .owner[b-7x2grbf25u] { border: 1px solid var(--violet); background: var(--panel); }
@@ -2200,6 +2207,18 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     border-right: 1px solid var(--line);
 }
 #table-game-log[b-qalsnma0s6] { flex: 1; min-height: 0; overflow-y: auto; }
+.team-turn-status[b-qalsnma0s6] {
+    display: grid; gap: .4rem; padding: .5rem;
+    border-bottom: 1px solid var(--line); background: var(--panel);
+    color: var(--ink); font-size: .8rem; overflow-wrap: anywhere;
+}
+.team-turn-status strong[b-qalsnma0s6], .team-turn-status span[b-qalsnma0s6] { display: block; }
+.team-turn-status span[b-qalsnma0s6] { margin-top: .15rem; color: var(--muted); }
+.team-turn-status button[b-qalsnma0s6] {
+    justify-self: start; padding: .25rem .55rem; border: 1px solid var(--field-line);
+    border-radius: .4rem; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer;
+}
+.team-turn-status button:is(:hover, :focus-visible)[b-qalsnma0s6], .inspect-hand:is(:hover, :focus-visible)[b-qalsnma0s6] { border-color: var(--violet); }
 .opening-hand-backdrop[b-qalsnma0s6] {
     position: absolute;
     inset: 6px;
@@ -2505,12 +2524,12 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     grid-template-columns: minmax(0, 1fr) auto;
 }
 .piles[b-qalsnma0s6] { display: grid; grid-template-columns: repeat(var(--pile-count), auto); gap: .4rem; }
-.own-zone .hand[b-qalsnma0s6] {
+:is(.own-zone, .teammate-zone) .hand[b-qalsnma0s6] {
     box-sizing: content-box;
     min-height: calc(var(--card-height) * 1.2);
     padding-block: var(--pile-padding);
 }
-.own-zone .piles[b-qalsnma0s6] { align-self: end; }
+:is(.own-zone, .teammate-zone) .piles[b-qalsnma0s6] { align-self: end; }
 .tax-row[b-qalsnma0s6] { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
 .commander-tax[b-qalsnma0s6] {
     display: inline-flex; align-items: center; gap: .35rem;
@@ -2568,6 +2587,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     pointer-events: none;
 }
 .zone-badge strong[b-qalsnma0s6] { font-weight: 750; font-variant-numeric: tabular-nums; }
+.zone-badge.inspect-hand[b-qalsnma0s6] { z-index: 3; pointer-events: auto; cursor: pointer; }
 .library-back[b-qalsnma0s6] { position: absolute; width: var(--card-width); height: var(--card-height); object-fit: contain; }
 @container (max-width: 32rem) {
     .piles[b-qalsnma0s6] { grid-template-columns: repeat(2, auto); }
