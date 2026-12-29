@@ -1642,10 +1642,13 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
 .table-layer[b-gmqn555iaq] {
     position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background: linear-gradient(to bottom, #131321db, transparent 5rem) top / 100% 5rem no-repeat,
-                var(--mat-image) center / var(--mat-sizing, 100% 100%) no-repeat, #131321;
+                var(--mat-image) var(--mat-position, center) / var(--mat-sizing, 100% 100%) no-repeat, #131321;
     box-shadow: inherit;
 }
 .playmat-surface[b-gmqn555iaq]  .playmat-effect { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+/* /Components/Playmats/StillwaterCypressBayou/StillwaterCypressBayou.razor.rz.scp.css */
+.bayou-scene[b-l4pxzr1h4o], .bayou-ripples[b-l4pxzr1h4o] { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.swimming-alligator[b-l4pxzr1h4o] { transform-box: fill-box; transform-origin: 65% 40%; }
 /* /Components/Playmats/TheThirteenthChime/ParlorChair.razor.rz.scp.css */
 .rocking-chair[b-oo4we1vah8] { transform-box: view-box; transform-origin: 390px 820px; }
 .chair-hit[b-oo4we1vah8] { fill: transparent; pointer-events: none; }
