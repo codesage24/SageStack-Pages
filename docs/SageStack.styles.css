@@ -2428,7 +2428,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 .zone h3[b-qalsnma0s6] { margin: 0; font-size: 1rem; }
 .player-badge[b-qalsnma0s6] { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: .5rem; max-width: 100%; width: fit-content; }
 .player-portrait[b-qalsnma0s6] { display: contents; }
-.player-portrait img[b-qalsnma0s6], .tracker-anchor[b-qalsnma0s6] { grid-column: 1; justify-self: center; }
+.player-portrait[b-qalsnma0s6]  .table-avatar, .tracker-anchor[b-qalsnma0s6] { grid-column: 1; justify-self: center; }
 .tracker-anchor[b-qalsnma0s6] { grid-row: 2; position: relative; width: 3.5rem; height: 2.95rem; }
 .life-tracker[b-qalsnma0s6] {
     --tracker-duration: 220ms;
@@ -2465,7 +2465,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 .life-total[b-qalsnma0s6], .poison-total[b-qalsnma0s6] { display: flex; align-items: center; justify-content: center; gap: .25rem; font-size: var(--tracker-text-size); }
 .life-total svg[b-qalsnma0s6], .poison-total svg[b-qalsnma0s6] { width: 1em; height: 1em; flex: none; }
 .life-total svg[b-qalsnma0s6] { color: #ff939a; }
-.player-portrait img[b-qalsnma0s6], .life-tracker[b-qalsnma0s6] { border: 1px solid #ffffff80; }
+.life-tracker[b-qalsnma0s6] { border: 1px solid #ffffff80; }
 .counter-buttons[b-qalsnma0s6] {
     display: flex;
     justify-content: center;
@@ -2518,7 +2518,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) {
     .life-tracker[b-qalsnma0s6] { --tracker-duration: 0s; }
 }
-.player-badge img[b-qalsnma0s6] { flex: none; width: 5rem; height: 5rem; border-radius: 50%; object-fit: cover; }
+.player-portrait[b-qalsnma0s6]  .table-avatar { grid-row: 1; width: 5rem; height: 5rem; }
 .identity[b-qalsnma0s6] {
     grid-area: 1 / 2;
     min-width: 0;
@@ -2606,9 +2606,10 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 @container (max-width: 21rem) {
     .card-zones[b-qalsnma0s6] { --card-height: min(3.125rem, 41cqw); }
     .piles .zone-badge[b-qalsnma0s6] { font-size: .68rem; }
-    .player-badge img[b-qalsnma0s6] { width: 3rem; height: 3rem; }
+    .player-portrait[b-qalsnma0s6]  .table-avatar { width: 3rem; height: 3rem; }
 }
 .zone span[b-qalsnma0s6] { display: block; color: var(--muted); font-size: .875rem; }
+.zone .subscription-tier[b-qalsnma0s6] { font-size: .75rem; }
 .identity > span[b-qalsnma0s6], .identity > h3[b-qalsnma0s6] { color: var(--player-name-color, #e4deeb); }
 .zone small[b-qalsnma0s6] { color: var(--violet); }
 .zone[data-playmat][b-qalsnma0s6] { isolation: isolate; color: white; background-color: #17131a; }
@@ -2944,6 +2945,9 @@ ol[b-ho9k6n9wev] {
 }
 li[b-ho9k6n9wev] { display: grid; align-content: start; gap: .3rem; overflow-wrap: anywhere; }
 li img[b-ho9k6n9wev] { width: 100%; aspect-ratio: 63 / 88; object-fit: contain; border-radius: .5rem; }
+/* /Components/Tabletop/TableAvatar.razor.rz.scp.css */
+.table-avatar[b-p26oxf4psk] { display: block; pointer-events: none; }
+.avatar-face[b-p26oxf4psk] { clip-path: circle(50%) fill-box; }
 /* /Components/Tabletop/TableChoiceDialog.razor.rz.scp.css */
 dialog[b-tq1s1ysvu0] { position: fixed; inset: 0; margin: auto; z-index: 20; width: min(26rem, 92vw); padding: 1.25rem; border: 1px solid var(--field-line); border-radius: .8rem; color: var(--ink); background: var(--panel); }
 dialog[b-tq1s1ysvu0]::backdrop { background: rgb(12 8 18 / 70%); }
@@ -3066,8 +3070,6 @@ button:disabled[b-7b4c05njmg] { opacity: .5; cursor: default; }
 .mini-table[b-ft5pvlpb7p] { display: block; width: 100%; border-radius: .32rem; background: #292033; pointer-events: none; }
 .seat-preview[data-active-turn] .mini-table[b-ft5pvlpb7p] { outline: 3px solid var(--turn-gold); outline-offset: -3px; }
 .focused-view-indicator image[b-ft5pvlpb7p] { filter: drop-shadow(0 1px 3px #251435); }
-.mini-portrait[b-ft5pvlpb7p] { fill: #473654; stroke: #e3ccff; }
-.mini-table .avatar[b-ft5pvlpb7p] { clip-path: circle(7px at 11px 11px); }
 .mini-card[b-ft5pvlpb7p], .hand-back[b-ft5pvlpb7p] { fill: #4e3a60; stroke: #daccea; stroke-width: .8; }
 .card-detail[b-ft5pvlpb7p] { fill: none; stroke: #dbc9ef; stroke-width: .8; }
 .mini-tray[b-ft5pvlpb7p] { fill: #221c30c9; stroke: #d4c5e08c; stroke-width: .7; }

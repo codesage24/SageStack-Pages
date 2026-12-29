@@ -166,7 +166,7 @@ function createTargeting(table) {
     }
 
     function resolveZone(seat, kind) {
-        return kind === "player" ? seat.querySelector(".player-portrait img") : seat.querySelector('[data-zone="' + kind + '"]');
+        return kind === "player" ? seat.querySelector(".player-portrait .table-avatar") : seat.querySelector('[data-zone="' + kind + '"]');
     }
     function center(element) {
         const box = element?.getBoundingClientRect();
