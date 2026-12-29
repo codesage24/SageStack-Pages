@@ -1642,8 +1642,9 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
 /* /Components/Playmats/TheThirteenthChime/ParlorChair.razor.rz.scp.css */
 .rocking-chair[b-oo4we1vah8] { transform-box: view-box; transform-origin: 390px 820px; }
 .chair-hit[b-oo4we1vah8] { fill: transparent; pointer-events: none; }
-.chair-hit.preview-hit[b-oo4we1vah8] { pointer-events: fill; cursor: pointer; }
-.chair-hit:focus-visible[b-oo4we1vah8] { outline: none; stroke: #ffe396; stroke-width: 4; }
+.chair-hit.preview-hit[b-oo4we1vah8] { pointer-events: fill; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.chair-hit:focus-visible[b-oo4we1vah8] { outline: none; }
+.chair-hit:focus-visible:not([data-pointer-activated])[b-oo4we1vah8] { stroke: #ffe396; stroke-width: 4; }
 /* /Components/Playmats/TheThirteenthChime/ParlorClock.razor.rz.scp.css */
 .clock-hit[b-5az48a4f2p] { fill: transparent; pointer-events: none; }
 .clock-hit.preview-hit[b-5az48a4f2p] { pointer-events: fill; cursor: pointer; }

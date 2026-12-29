@@ -61,21 +61,24 @@ function bindTick(host, chimeUrl) {
 
 export function mount(host, preview, chimeUrl) {
     const hit = host.querySelector(".clock-hit");
-    const chime = new Audio();
-    chime.preload = "none";
-    if (chimeUrl) chime.src = chimeUrl;
-    chime.volume = 0.55;
+    const pauseLabel = hit.getAttribute("aria-label");
+    const chime = chimeUrl ? new Audio() : null;
+    if (chime) {
+        chime.preload = "none";
+        chime.src = chimeUrl;
+        chime.volume = 0.55;
+    }
     let minutesRewound = 0;
 
     function toggle() {
         const paused = host.toggleAttribute("data-paused");
         hit.setAttribute("aria-pressed", String(paused));
-        hit.setAttribute("aria-label", paused ? "Restart grandfather clock" : "Pause grandfather clock and ring chime");
+        hit.setAttribute("aria-label", paused ? "Restart grandfather clock" : pauseLabel);
         if (paused) {
             minutesRewound++;
             host.style.setProperty("--minute-angle", `${-6 * minutesRewound}deg`);
             host.style.setProperty("--hour-angle", `${-0.5 * minutesRewound}deg`);
-            if (chimeUrl) {
+            if (chime) {
                 chime.currentTime = 0;
                 chime.play().catch(() => {});
             }
@@ -87,8 +90,10 @@ export function mount(host, preview, chimeUrl) {
     return { destroy() {
         unbind();
         stopTick();
-        chime.pause();
-        chime.removeAttribute("src");
-        chime.load();
+        if (chime) {
+            chime.pause();
+            chime.removeAttribute("src");
+            chime.load();
+        }
     } };
 }

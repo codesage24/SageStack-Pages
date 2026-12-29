@@ -1,9 +1,11 @@
 import { bindParlorProp } from "./TheThirteenthChime.razor.js";
 
 export function mount(chair, preview) {
+    const hit = chair.querySelector(".chair-hit");
     let rocking;
 
-    function rock() {
+    function rock(event) {
+        if (preview) hit.toggleAttribute("data-pointer-activated", event?.detail > 0);
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         const transform = getComputedStyle(chair).transform;
         const pose = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
@@ -19,6 +21,12 @@ export function mount(chair, preview) {
         })), 4600);
     }
 
-    const unbind = bindParlorProp(chair.querySelector(".chair-hit"), preview, rock);
-    return { destroy() { unbind(); rocking?.cancel(); } };
+    const unbind = bindParlorProp(hit, preview, rock);
+    function resetFocusIndicator() { hit.removeAttribute("data-pointer-activated"); }
+    if (preview) hit.addEventListener("blur", resetFocusIndicator);
+    return { destroy() {
+        hit.removeEventListener("blur", resetFocusIndicator);
+        unbind();
+        rocking?.cancel();
+    } };
 }
