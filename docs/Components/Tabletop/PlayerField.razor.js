@@ -1,5 +1,5 @@
 import "../../js/konva.min.js";
-import { playMythicBack } from "../../js/mythicCardBack.js";
+import { playCardBack } from "../CardBacks/CardBackCanvas.razor.js";
 
 import { showMenu, hideMenu } from "../../js/contextMenu.js";
 import { chooseLibraryNumber, chooseLibraryPosition } from "../../js/libraryPosition.js";
@@ -256,43 +256,28 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     const pendingTaps = new Map();
     let renderedStructure, patchBattlefield, refreshFieldHover;
 
-    let hoverCard, hoverOverlay, foilTween, cancelMythic;
+    let hoverCard, hoverOverlay, cancelBackAnimation;
     function clearBackHover() {
-        cancelMythic?.();
-        cancelMythic = null;
-        foilTween?.destroy();
+        cancelBackAnimation?.();
+        cancelBackAnimation = null;
         hoverOverlay?.destroy();
-        hoverCard = hoverOverlay = foilTween = null;
+        hoverCard = hoverOverlay = null;
     }
 
     function showBackHover(group) {
         if (hoverCard === group) { return; }
         clearBackHover();
-        const effect = group?.getAttr("backEffect");
-        if (!effect || reducedMotion.matches) { return; }
+        const design = group?.getAttr("backEffect");
+        if (!design || reducedMotion.matches) { return; }
         hoverCard = group;
         const { width, height } = group.getChildren()[0].size();
-        if (effect !== "foil") {
-            const canvas = document.createElement("canvas");
-            hoverOverlay = new K.Image({ image: canvas, width, height, listening: false });
-            group.add(hoverOverlay);
-            cancelMythic = playMythicBack(canvas, effect, width, height, () => layer.batchDraw(), () => {
-                hoverOverlay.destroy();
-                hoverOverlay = cancelMythic = null;
-            });
-            return;
-        }
-        const band = width * .48;
-        hoverOverlay = new K.Group({ clipX: 0, clipY: 0, clipWidth: width, clipHeight: height, listening: false });
-        const shine = new K.Rect({ x: -band - height * .32, width: band, height, skewX: .32,
-            fillLinearGradientStartPoint: { x: 0, y: 0 }, fillLinearGradientEndPoint: { x: band, y: 0 },
-            fillLinearGradientColorStops: [0, "transparent", .3, "#9cefff40", .5, "#fff2c780", .7, "#d4a9ff40", 1, "transparent"],
-            listening: false });
+        const canvas = document.createElement("canvas");
+        hoverOverlay = new K.Image({ image: canvas, width, height, listening: false });
         group.add(hoverOverlay);
-        hoverOverlay.add(shine);
-        foilTween = new K.Tween({ node: shine, x: width, duration: .85, easing: K.Easings.EaseOut,
-            onFinish: () => { foilTween.destroy(); hoverOverlay.destroy(); foilTween = hoverOverlay = null; } });
-        foilTween.play();
+        cancelBackAnimation = playCardBack(canvas, design, width, height, () => layer.batchDraw(), () => {
+            hoverOverlay.destroy();
+            hoverOverlay = cancelBackAnimation = null;
+        });
     }
 
     function isPending(id, zone) {

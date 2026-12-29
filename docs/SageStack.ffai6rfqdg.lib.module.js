@@ -1,3 +1,4 @@
+import "./Components/CardBacks/CardBackCanvas.razor.js";
 import "./Components/Pets/PetSprite.razor.js";
 
 export function afterStarted() {
