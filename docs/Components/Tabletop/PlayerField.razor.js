@@ -759,6 +759,21 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         }
     }
 
+    // Retry only art needed by the current field when the player reconnects or returns to the tab.
+    function retryFailedImages() {
+        if (document.hidden || !navigator.onLine) { return; }
+        let needsRender = false;
+        for (const [url, img] of images) {
+            if (img.complete && !img.naturalWidth) {
+                images.delete(url);
+                needsRender = true;
+            }
+        }
+        if (needsRender) { requestImageRender(); }
+    }
+    window.addEventListener("online", retryFailedImages);
+    document.addEventListener("visibilitychange", retryFailedImages);
+
     function image(url) {
         if (!images.has(url)) {
             const img = new Image();
@@ -1366,6 +1381,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             pendingTaps.clear();
             slides.clear();
             observer.disconnect();
+            window.removeEventListener("online", retryFailedImages);
+            document.removeEventListener("visibilitychange", retryFailedImages);
             for (const img of images.values()) { img.onload = null; }
             stage.destroy();
         }
