@@ -98,8 +98,16 @@ window.sageDecks = {
         });
     },
 
+    remoteVersion(owner) {
+        return localStorage.getItem("SageStack.RemoteDeckChange/" + encodeURIComponent(owner));
+    },
+
     notifyRemoteChange(owner) {
-        localStorage.setItem("SageStack.RemoteDeckChange/" + encodeURIComponent(owner), crypto.randomUUID());
+        const key = "SageStack.RemoteDeckChange/" + encodeURIComponent(owner);
+        const previous = localStorage.getItem(key);
+        const next = crypto.randomUUID();
+        localStorage.setItem(key, next);
+        return [previous, next];
     },
 
     async cacheAlchemyCount(owner, id, revision, count) {
