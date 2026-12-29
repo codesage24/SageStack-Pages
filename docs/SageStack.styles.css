@@ -1827,6 +1827,13 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     @keyframes mist-arrival-b-4et6sz1agu { from { transform: scale(1.12) translateX(-3%); } to { transform: none; } }
     @keyframes venom-drift-b-4et6sz1agu { 0% { opacity: 0; transform: translate(-12%, 18%); } 35% { opacity: .95; } 100% { opacity: 0; transform: translate(11%, -12%); } }
 }
+/* /Components/Screens/TeamDefeat/TeamDefeatResult.razor.rz.scp.css */
+.team-defeat-screen[b-yy74k653t4] {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    margin-bottom: 1rem;
+    border-radius: .5rem;
+}
 /* /Components/Screens/Victory/VictoryOverlay.razor.rz.scp.css */
 .victory[b-527qlo4c99] {
     position: fixed;
@@ -2097,6 +2104,7 @@ textarea[b-oxrthlayse]::placeholder { color: var(--muted); }
 }
 .damage-clip[b-0nm83wqdqi] { min-height: 0; overflow: hidden; }
 .damage[b-0nm83wqdqi] { margin-top: .25rem; border-top: 1px solid #ffffff40; padding: .25rem .2rem .2rem; text-align: start; }
+.damage h4[b-0nm83wqdqi] { margin: 0 0 .2rem; font-size: .85rem; }
 .row[b-0nm83wqdqi] { display: flex; align-items: center; gap: .4rem; padding-block: .3rem; }
 .row + .row[b-0nm83wqdqi] { border-top: 1px solid #ffffff20; }
 .source[b-0nm83wqdqi] { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .85rem; }
