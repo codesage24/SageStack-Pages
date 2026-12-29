@@ -2977,6 +2977,7 @@ footer button:disabled[b-xucho9rfmu] { opacity: .55; cursor: default; }
 .flight[b-hcz6jyo3e4] { position: relative; perspective: 480px; animation: roll-bounce-b-hcz6jyo3e4 940ms linear var(--roll-delay) both; }
 .piece[b-hcz6jyo3e4] { position: relative; transform-style: preserve-3d; }
 .die[b-hcz6jyo3e4] { animation: die-tumble-b-hcz6jyo3e4 940ms ease-out var(--roll-delay) both; }
+:where([data-sides="10"]) .die[b-hcz6jyo3e4] { animation-name: d10-spin-b-hcz6jyo3e4; }
 .coin[b-hcz6jyo3e4] { animation: coin-flip-b-hcz6jyo3e4 940ms ease-out var(--roll-delay) both; }
 .face[b-hcz6jyo3e4] { position: absolute; inset: 0; backface-visibility: hidden; transform: translateZ(.012em); }
 .reverse[b-hcz6jyo3e4] { transform: rotateX(180deg) translateZ(.012em); }
@@ -3009,6 +3010,13 @@ footer button:disabled[b-xucho9rfmu] { opacity: .55; cursor: default; }
     from { transform: rotateZ(-115deg) rotateY(-220deg) rotateX(-325deg); }
     62% { transform: rotateZ(15deg) rotateY(34deg) rotateX(28deg); }
     84% { transform: rotateZ(-7deg) rotateY(-12deg) rotateX(-8deg); }
+    to { transform: none; }
+}
+@keyframes d10-spin-b-hcz6jyo3e4 {
+    from { transform: rotateZ(-38deg) rotateY(-540deg) rotateX(-24deg); }
+    52% { transform: rotateZ(24deg) rotateY(-140deg) rotateX(14deg); }
+    74% { transform: rotateZ(-13deg) rotateY(32deg) rotateX(-6deg); }
+    89% { transform: rotateZ(5deg) rotateY(-9deg) rotateX(3deg); }
     to { transform: none; }
 }
 @keyframes coin-flip-b-hcz6jyo3e4 {

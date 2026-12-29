@@ -22,6 +22,13 @@
     <path d="m50 14 28 55H22Z" fill="#604080"/>
     <path d="m15 24 35-10 35 10M4 59l18 10 28 28 28-28 18-10M22 69l28-55 28 55Z" fill="none" stroke="#cfb0e5" stroke-width="1.6"/>
   </symbol>
+  <symbol id="d10" viewBox="0 0 100 100">
+    <path d="M46 4 81 23 96 49 83 70 54 96 19 77 4 52 16 30Z" fill="url(#amethyst)" stroke="#efdeff" stroke-width="2.8" stroke-linejoin="round"/>
+    <path d="m46 4 32 48-25 24-31-22Z" fill="#66438b"/>
+    <path d="m96 49-18 3-25 24 1 20 29-26Z" fill="#483259"/>
+    <path d="m4 52 18 2 31 22 1 20-35-19Z" fill="#825c9b"/>
+    <path d="m4 52 18 2L46 4l32 48 18-3M22 54l31 22 25-24M53 76l1 20M16 30l6 24M81 23l-3 29" fill="none" stroke="#d9b8ed" stroke-width="1.8" stroke-linejoin="round"/>
+  </symbol>
   <symbol id="d12" viewBox="0 0 100 100">
     <path d="m50 3 33 13 14 33-11 33-36 15-35-15L3 49l14-33Z" fill="url(#amethyst)" stroke="#eedcff" stroke-width="2.8"/>
     <path d="m50 18 32 23-12 37H30L18 41Z" fill="#60447f" stroke="#d2afe7" stroke-width="2"/>
