@@ -1683,6 +1683,8 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     }
 }
 /* /Components/Playmats/TheThirteenthChime/ParlorWindow.razor.rz.scp.css */
+.landscape[b-f6x5g773em] { filter: brightness(.65); }
+
 .rain[b-f6x5g773em] { display: none; }
 
 .condensation[b-f6x5g773em] { opacity: 0; transition: opacity 6s ease-out; }
@@ -1709,6 +1711,7 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
 }
 
 .parlor-preview[b-rvjzo4sgy3] { position: relative; grid-area: 1 / 1; z-index: 0; }
+.window-light[b-rvjzo4sgy3] { mix-blend-mode: screen; }
 .parlor > svg[b-rvjzo4sgy3] { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .parlor[b-rvjzo4sgy3]::after { content: ""; position: absolute; inset: 0; box-shadow: inherit; }
 /* /Components/Screens/Combined/CombinedDefeat.razor.rz.scp.css */
