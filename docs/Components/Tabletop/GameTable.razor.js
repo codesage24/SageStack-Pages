@@ -79,6 +79,25 @@ export function connectTable(table, receiver) {
     }, { signal: shortcuts.signal });
     let view, seat;
     return {
+        playSpotlight(playerId, cardId, color) {
+            for (const field of targeting.fields) {
+                if (field.seat.dataset.seatId === playerId && field.seat.isConnected && field.permanents.has(cardId)) {
+                    field.playSpotlight(cardId, color);
+                    return;
+                }
+            }
+            // In Focused View the other battlefields are drawn in the seat previews.
+            const preview = root.querySelector(`[data-preview-seat="${CSS.escape(playerId)}"] [data-preview-card="${CSS.escape(cardId)}"] .mini-card`);
+            if (!preview) { return; }
+            const ring = { stroke: color, strokeWidth: "3px" };
+            for (const animation of preview.getAnimations()) {
+                if (animation.id === "card-spotlight") { animation.cancel(); }
+            }
+            const frames = matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? [ring, ring]
+                : [ring, { ...ring, strokeWidth: "4.5px", offset: .35 }, ring, { strokeWidth: ".8px" }];
+            preview.animate(frames, { id: "card-spotlight", duration: 1400, easing: "ease-out" });
+        },
         layoutChanged(turnToFocus) {
             if (turnToFocus != null) {
                 root.querySelector(`#table-game-log h3[data-turn="${turnToFocus}"]`)?.focus();
@@ -101,9 +120,9 @@ export function connectTable(table, receiver) {
     };
 }
 
-export function registerTargetField(seat, stage, layer, permanents) {
+export function registerTargetField(seat, stage, layer, permanents, playSpotlight) {
     const targeting = targetingFor(seat.closest(".player-zones"));
-    const field = { seat, stage, layer, permanents };
+    const field = { seat, stage, layer, permanents, playSpotlight };
     targeting.fields.add(field);
     layer.on("draw.targeting", targeting.refresh);
     targeting.refresh();

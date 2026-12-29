@@ -2,10 +2,24 @@ import "../../js/konva.min.js";
 import { playMythicBack } from "../../js/mythicCardBack.js";
 
 import { showMenu, hideMenu } from "../../js/contextMenu.js";
+import { chooseLibraryNumber, chooseLibraryPosition } from "../../js/libraryPosition.js";
 import { createBattlefieldSelection } from "../../js/battlefieldSelection.js";
 import { createCardDragMotion } from "../../js/cardDragMotion.js";
 import { createLibraryDrawMotion } from "../../js/libraryDrawMotion.js";
 import { registerTargetField } from "./GameTable.razor.js";
+
+const libraryPlacements = [
+    ["On Top of Library", "library", false, "T"],
+    ["In Library X From the Top", "libraryPosition"],
+    ["On Bottom of Library", "library", true, "B"],
+    ["In Library X From the Bottom", "libraryPosition", true]
+];
+
+const libraryViewActions = [
+    ["View Top of Library", "viewLibrary", false, "V"],
+    ["View Top X of Library", "viewTopCount"],
+    ["View All", "viewAll"]
+];
 
 const zoneMenus = {
     battlefield: [
@@ -21,8 +35,7 @@ const zoneMenus = {
         null,
         ["Discard", "graveyard", false, "D"],
         ["Exile", "exile", false, "E"],
-        ["Put on top of library", "library", false, "T"],
-        ["Put on bottom of library", "library", true, "B"],
+        ["Put", "choosePlacement"],
         null,
         ["Reveal", "setHandRevealed", false, "R"]
     ],
@@ -32,8 +45,7 @@ const zoneMenus = {
         ["Mill", "graveyard", false, "M"],
         ["Exile Top", "exile", false, "E"],
         null,
-        ["View Top of Library", "viewLibrary", false, "V"],
-        ["View All", "viewAll"],
+        ["View", "chooseView"],
         ["Reveal Top", "revealTop"],
         null,
         ["Shuffle", "shuffle", false, "S"]
@@ -187,7 +199,39 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         return sorted;
     }
     const permanents = new Map();
-    const targeting = registerTargetField(seat, stage, layer, permanents);
+    const spotlights = new Map();
+    function clearSpotlight(id) {
+        const spot = spotlights.get(id);
+        if (!spot) { return; }
+        clearTimeout(spot.timer);
+        spot.element.remove();
+        spotlights.delete(id);
+        if (!spotlights.size) { layer.off("draw.spotlights"); }
+    }
+    function alignSpotlights() {
+        for (const [id, { element }] of spotlights) {
+            const group = permanents.get(id);
+            if (!group) { clearSpotlight(id); continue; }
+            const face = group.getChildren()[0];
+            element.style.width = face.width() + "px";
+            element.style.height = face.height() + "px";
+            element.style.transform = "matrix(" + group.getAbsoluteTransform().getMatrix().join(",") + ")";
+        }
+    }
+    function playSpotlight(id, color) {
+        if (!permanents.has(id) || disposed) { return; }
+        clearSpotlight(id);
+        const element = document.createElement("div");
+        element.className = "card-spotlight";
+        element.style.color = color;
+        element.dataset.cardId = id;
+        element.setAttribute("aria-hidden", "true");
+        if (!spotlights.size) { layer.on("draw.spotlights", alignSpotlights); }
+        spotlights.set(id, { element, timer: setTimeout(() => clearSpotlight(id), 1450) });
+        alignSpotlights();
+        host.append(element);
+    }
+    const targeting = registerTargetField(seat, stage, layer, permanents, playSpotlight);
     let highlightedSeat;
     function clearTransferPreview() {
         highlightedSeat?.classList.remove("control-drop-target");
@@ -416,10 +460,42 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         return multiSelect.ids.size > 1 && multiSelect.ids.has(card.id) ? [...multiSelect.ids] : null;
     }
 
-    function toggleTap(card) {
+    function toggleTap(card, ids = selectedIdsForTap(card)) {
         if (available(card, "battlefield")) {
-            return submit("SetTapped", card.id, !card.tapped, selectedIdsForTap(card));
+            return submit("SetTapped", card.id, !card.tapped, ids);
         }
+    }
+
+    let firstClick;
+    function interruptClick(event) {
+        if (event.button === 0 && stage.content.contains(event.target)) {
+            const bounds = stage.content.getBoundingClientRect();
+            const hit = layer.getIntersection({ x: (event.clientX - bounds.left) * stage.width() / bounds.width,
+                y: (event.clientY - bounds.top) * stage.height() / bounds.height });
+            if (hit?.findAncestor(".field-card")?.getAttr("permanentId") === firstClick.card.id && !hit.hasName("adjust-control")) { return; }
+        }
+        finishClick(true);
+    }
+    function finishClick(tap) {
+        if (!firstClick) { return; }
+        const { timer, card, ids, own } = firstClick;
+        clearTimeout(timer);
+        document.removeEventListener("pointerdown", interruptClick, true);
+        firstClick = null;
+        if (tap && own && !seat.closest("[data-targeting]")) { toggleTap(card, ids); }
+    }
+    function clickPermanent(event, card) {
+        const pointer = event.evt.changedTouches?.[0] ?? event.evt;
+        if (multiSelect.boxed || seat.closest("[data-targeting]") || (pointer.button != null && pointer.button !== 0) ||
+            !cardAvailable(card, "battlefield")) { return; }
+        // Match the logical card even if loaded artwork rebuilt its Konva group between clicks.
+        const double = firstClick?.card.id === card.id && firstClick.type === event.type &&
+            Math.hypot(pointer.clientX - firstClick.x, pointer.clientY - firstClick.y) <= 12;
+        finishClick(!double);
+        if (double) { return receiver.invokeMethodAsync("SpotlightCard", card.id); }
+        firstClick = { card, ids: selectedIdsForTap(card), own: state.own, type: event.type, x: pointer.clientX, y: pointer.clientY,
+            timer: setTimeout(() => finishClick(true), K.dblClickWindow) };
+        document.addEventListener("pointerdown", interruptClick, true);
     }
 
     function hoveringLibrary(pile, pointer) {
@@ -435,8 +511,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     function onCardShortcut(event) {
         const key = event.key.toUpperCase();
         const matchesKey = action => Array.isArray(action) && action[3] === key;
-        const libraryAction = zoneMenus.library.find(matchesKey);
-        const handAction = zoneMenus.hand.find(matchesKey);
+        const libraryAction = zoneMenus.library.find(matchesKey) ?? libraryViewActions.find(matchesKey);
+        const handAction = zoneMenus.hand.find(matchesKey) ?? libraryPlacements.find(matchesKey);
         if ((!libraryAction && !handAction) || event.repeat || event.isComposing || event.defaultPrevented ||
             event.ctrlKey || event.altKey || event.metaKey || !state?.own || state.busy || dragging ||
             multiSelect.drawing || event.target.isContentEditable ||
@@ -503,25 +579,23 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         }
     }
 
-    async function openLibraryPosition(card, fromBottom) {
-        const limit = await receiver.invokeMethodAsync("LibraryPositionLimit", card.id);
-        if (disposed || !limit || !available(card, "battlefield")) { return; }
-        const dialog = seat.querySelector(".library-position");
-        const form = dialog.querySelector("form");
-        const input = form.elements.namedItem("position");
-        const end = fromBottom ? "bottom" : "top";
-        form.querySelector("label").textContent = `Position from the ${end}`;
-        input.max = limit;
-        input.value = Math.min(2, limit);
-        dialog.querySelector("p").textContent = limit === 1
-            ? "The library is empty. Use position 1."
-            : `1 is the ${end} card. ${limit} is the ${fromBottom ? "top" : "bottom"} card.`;
-        form.onsubmit = event => {
-            if (event.submitter?.value === "cancel" || !available(card, "battlefield")) { return; }
-            submit("PutInLibrary", card.id, input.valueAsNumber, fromBottom);
-        };
-        dialog.showModal();
-        input.select();
+    async function viewTopCount() {
+        const dialog = seat.querySelector(".library-count");
+        if (!dialog?.isConnected || dialog.open || state.library < 1) { return; }
+        const input = dialog.querySelector('input[name="count"]');
+        const count = await chooseLibraryNumber(dialog, input, Math.min(3, state.library), "view");
+        if (count !== null && !disposed && state.own && !state.busy && count <= state.library) {
+            await receiver.invokeMethodAsync("OpenLibraryTop", count);
+        }
+    }
+
+    async function openLibraryPosition(card, zone, fromBottom) {
+        const limit = await receiver.invokeMethodAsync("LibraryPositionLimit", card.id, zone);
+        if (disposed || !limit || !available(card, zone)) { return; }
+        const position = await chooseLibraryPosition(seat.querySelector(".library-position"), limit, fromBottom);
+        if (position !== null && !disposed && available(card, zone)) {
+            await submit("PutInLibrary", card.id, zone, position, fromBottom);
+        }
     }
 
     function openCustomCounter(id) {
@@ -557,13 +631,10 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             actions = [["Create token copy", "createToken"]];
         } else if (submenu === "choosePlacement") {
             title = "Put";
-            actions = [
-                ["< Back", "back"],
-                ["On Top of Library", "library"],
-                ["In Library X From the Top", "libraryPosition"],
-                ["On Bottom of Library", "library", true],
-                ["In Library X From the Bottom", "libraryPosition", true]
-            ];
+            actions = [["< Back", "back"], ...libraryPlacements];
+        } else if (submenu === "chooseView") {
+            title = "View";
+            actions = [["< Back", "back"], ...libraryViewActions];
         } else if (submenu === "chooseController") {
             title = "Give control to";
             actions = [["< Back", "back"], ...recipients.map(entry => [entry.dataset.playerName, "giveControl", entry.dataset.previewSeat])];
@@ -621,7 +692,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             const button = document.createElement("button");
             button.type = "button";
             button.textContent = destination === "setHandRevealed" && card.handRevealed ? "Hide" : label;
-            if (key) {
+            if (key && (submenu !== "choosePlacement" || zone === "hand")) {
                 button.setAttribute("aria-keyshortcuts", key);
                 const shortcut = document.createElement("kbd");
                 shortcut.textContent = key;
@@ -640,7 +711,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 icon.className = "counter-icon";
                 button.prepend(icon);
             }
-            if (destination === "choosePlacement" || destination === "chooseCounter" ||
+            if (destination === "choosePlacement" || destination === "chooseView" || destination === "chooseCounter" ||
                 destination === "chooseRelated" || destination === "chooseController") {
                 button.className = "submenu-trigger";
                 button.dataset.submenu = destination;
@@ -660,10 +731,11 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     if (destination === "clearTargets") { return submit("ClearTargets", card.id); }
                     if (destination === "turnFaceUp") { return submit("TurnFaceUp", card.id); }
                     if (destination === "addStats") { return submit("AddPowerToughness", card.id); }
-                    if (destination === "libraryPosition") { return openLibraryPosition(card, value); }
+                    if (destination === "libraryPosition") { return openLibraryPosition(card, zone, value); }
                     if (destination === "customCounter") { return openCustomCounter(card.id); }
                     if (destination === "counter") { return submit("ChangeCardCounter", card.id, label, false); }
                     if (destination === "clearCounters") { return submit("ClearCardCounters", card.id); }
+                    if (destination === "viewTopCount") { return viewTopCount(); }
                     if (destination === "viewLibrary" || destination === "viewAll") {
                         return receiver.invokeMethodAsync("OpenLibrary", destination === "viewAll");
                     }
@@ -1108,13 +1180,12 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 if ((own || onBoard || isPublicPile(zone)) && zoneMenus[zone] && card.id) {
                     group.on("contextmenu", event => openCardMenu(event, card, zone));
                 }
-                if ((onBoard || zone === "library") && movable) {
+                if (onBoard && card.id) {
+                    group.on("click tap", event => clickPermanent(event, card));
+                } else if (zone === "library" && movable) {
                     group.on("click tap", event => {
                         if (multiSelect.boxed || state.busy || (event.evt.button != null && event.evt.button !== 0)) { return; }
-                        if (zone === "library") {
-                            return drawFromLibrary(card);
-                        }
-                        return toggleTap(card);
+                        return drawFromLibrary(card);
                     });
                 }
                 let groupDrag;
@@ -1125,6 +1196,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                         return;
                     }
                     groupDrag = onBoard && multiSelect.beginDrag(card.id);
+                    finishClick(firstClick?.card.id !== card.id);
                     drawMotion.interrupt(group);
                     ownsDrag = true;
                     dragging = true;
@@ -1255,8 +1327,10 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     observer.observe(seat.querySelector(".card-zones"));
     for (const el of seat.querySelectorAll(".card-zone, .tax-row, .player-badge")) { observer.observe(el); }
     return {
+        playSpotlight,
         update(cards, own, busy, back, hand, library, fieldSize = 100, backEffect = null) {
             if (disposed) { return; }
+            if (busy || own !== state?.own) { finishClick(false); }
             if (busy || reducedMotion.matches || (state && own !== state.own)) {
                 drawMotion.clear(own === state?.own && !reducedMotion.matches);
             } else if (state && !own && !state.busy && hand === state.hand + 1 && library === state.library - 1) {
@@ -1284,6 +1358,9 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         },
         destroy() {
             disposed = true;
+            finishClick(false);
+            for (const id of spotlights.keys()) { clearSpotlight(id); }
+            seat.querySelector(".library-number[open]")?.close();
             clearBackHover();
             cancelImageRender();
             document.removeEventListener("keydown", onCardShortcut);
