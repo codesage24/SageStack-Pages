@@ -231,7 +231,21 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         alignSpotlights();
         host.append(element);
     }
-    const targeting = registerTargetField(seat, stage, layer, permanents, playSpotlight);
+    let entranceBoard;
+    function entranceTransform({ cardId, x, y }) {
+        const group = permanents.get(cardId);
+        if (group) {
+            const face = group.getChildren()[0];
+            return group.getAbsoluteTransform().copy().translate(face.width() / 2, face.height() / 2)
+                .scale(face.width() / 150, face.height() / 210).getMatrix();
+        }
+        // Two moves can arrive in one room refresh, after the permanent has already left.
+        if (!entranceBoard) return null;
+        const { board, w, h } = entranceBoard;
+        return [w / 150, 0, 0, h / 210, board.x + w / 2 + x * Math.max(0, board.width - w),
+            board.y + h / 2 + y * Math.max(0, board.height - h)];
+    }
+    const targeting = registerTargetField(seat, stage, layer, permanents, playSpotlight, entranceTransform);
     let highlightedSeat;
     function clearTransferPreview() {
         highlightedSeat?.classList.remove("control-drop-target");
@@ -912,6 +926,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         const slotWidth = parseFloat(slot.width), slotHeight = parseFloat(slot.height);
         const boardScale = Math.min(state.fieldSize / 100, Math.max(1, Math.min(board.width, board.height) / slotHeight));
         const boardWidth = slotWidth * boardScale, boardHeight = slotHeight * boardScale;
+        entranceBoard = { board, w: boardWidth, h: boardHeight };
         const handArea = zones.get("hand");
         const handMinHeight = parseFloat(getComputedStyle(seat.querySelector('[data-zone="hand"]')).minHeight);
         const handScale = state.own || state.teammate ? Math.min((handMinHeight || slotHeight) / slotHeight,

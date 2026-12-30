@@ -71,6 +71,7 @@ export function connectTable(table, receiver) {
     const targeting = targetingFor(table);
     targeting.receiver = receiver;
     const root = table.closest(".game-table");
+    let entrances, loadingEntrances;
     const shortcuts = new AbortController();
     listenForPassTurn(table, root, targeting.fields, shortcuts.signal);
     const settings = root.querySelector("#table-settings");
@@ -79,6 +80,18 @@ export function connectTable(table, receiver) {
     }, { signal: shortcuts.signal });
     let view, seat;
     return {
+        async playEntrances(arrivals) {
+            try {
+                loadingEntrances ??= import("../../battlefield-entrances/table.js");
+                const module = await loadingEntrances;
+                if (shortcuts.signal.aborted) return;
+                entrances ??= module.createEntrancePlayback(root, targeting.fields);
+                entrances.play(arrivals);
+            } catch (error) {
+                loadingEntrances = null;
+                console.warn("Battlefield entrance unavailable.", error);
+            }
+        },
         playSpotlight(playerId, cardId, color) {
             for (const field of targeting.fields) {
                 if (field.seat.dataset.seatId === playerId && field.seat.isConnected && field.permanents.has(cardId)) {
@@ -114,15 +127,16 @@ export function connectTable(table, receiver) {
         },
         dispose() {
             shortcuts.abort();
+            entrances?.dispose();
             targeting.dispose();
             targetingTables.delete(table);
         }
     };
 }
 
-export function registerTargetField(seat, stage, layer, permanents, playSpotlight) {
+export function registerTargetField(seat, stage, layer, permanents, playSpotlight, entranceTransform) {
     const targeting = targetingFor(seat.closest(".player-zones"));
-    const field = { seat, stage, layer, permanents, playSpotlight };
+    const field = { seat, stage, layer, permanents, playSpotlight, entranceTransform };
     targeting.fields.add(field);
     layer.on("draw.targeting", targeting.refresh);
     targeting.refresh();
