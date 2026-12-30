@@ -135,7 +135,10 @@ canvas[b-wq74593qdw] { display: block; width: 100%; height: 100%; }
 .matches [role="option"][b-j0l2ht9v51] { display: grid; padding: .6rem .85rem; cursor: pointer; }
 .matches [role="option"]:hover[b-j0l2ht9v51], .matches [aria-selected="true"][b-j0l2ht9v51] { background: var(--surface); box-shadow: inset 3px 0 var(--violet); }
 .matches small[b-j0l2ht9v51] { color: var(--muted); }
-.board[b-j0l2ht9v51] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); align-items: start; gap: 1.25rem; }
+.board[b-j0l2ht9v51] { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .9rem .5rem; }
+.board .pile[b-j0l2ht9v51] { flex: 1 1 8.75rem; min-width: 0; max-width: min(100%, 15rem); padding: .4rem; }
+.board .pile-header[b-j0l2ht9v51] { gap: .25rem; }
+.board .pile-header h2[b-j0l2ht9v51] { min-width: 0; flex-wrap: wrap; gap: .2rem; overflow-wrap: anywhere; font-size: .9rem; }
 .pile[b-j0l2ht9v51] { padding: .65rem; background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; }
 .pile-header[b-j0l2ht9v51] { display: flex; align-items: center; gap: .5rem; margin-bottom: .65rem; }
 .pile-header button[b-j0l2ht9v51] { padding: .15rem .45rem; }
@@ -3624,7 +3627,7 @@ footer[b-gp4n9zhi6q] { border-top: 1px solid var(--line); padding-top: .75rem; }
 @media (max-width: 62rem) { .tiers[b-cnxvj95226] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 37rem) { .tiers[b-cnxvj95226] { grid-template-columns: 1fr; } }
 /* /Pages/DeckEditorPage.razor.rz.scp.css */
-.workspace[b-ocouk82twm] { max-width: 90rem; }
+.workspace[b-ocouk82twm] { max-width: none; }
 .workspace:has(.list-layout)[b-ocouk82twm] { max-width: 124rem; }
 /* /Pages/GameRoomPage.razor.rz.scp.css */
 .game-lobby[b-2sceaw49d1] {
