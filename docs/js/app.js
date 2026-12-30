@@ -52,6 +52,17 @@ async function deckFingerprint(json) {
 }
 
 window.sageDecks = {
+    recoveries(prefix) {
+        return Object.keys(localStorage).filter(key => key.startsWith(prefix))
+            .map(key => localStorage.getItem(key)).filter(value => value !== null);
+    },
+
+    writeRecovery(key, json, previousKey) {
+        // An acknowledgement from another tab can only remove its own snapshot.
+        localStorage.setItem(key, json);
+        if (previousKey) localStorage.removeItem(previousKey);
+    },
+
     async openMenu(id, x, y) {
         const { showMenu } = await import("./contextMenu.js");
         const menu = document.getElementById(id);
