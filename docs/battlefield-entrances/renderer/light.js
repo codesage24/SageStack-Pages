@@ -1,4 +1,4 @@
-function arcRandom(seed) {
+export function arcRandom(seed) {
     let s = seed | 0;
     return function () {
         s = Math.imul(1664525, s) + 1013904223 >>> 0;
@@ -15,7 +15,7 @@ function ease(x) {
     return p * p * (3 - 2 * p);
 }
 
-function glow(c, x, y, r, col, str = 1, inner = .24) {
+export function glow(c, x, y, r, col, str = 1, inner = .24) {
     if (r <= 0 || str <= 0) return;
     const g = c.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, col);

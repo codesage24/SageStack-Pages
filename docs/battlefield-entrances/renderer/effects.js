@@ -1,3 +1,4 @@
+import { lanternWisps, petalDrift, runeEcho } from "./accents.js";
 import { earthshatter, overgrowth } from "./earth.js";
 import { createFireEffects } from "./fire.js";
 import { prism, shootingStars, stormcall } from "./light.js";
@@ -16,6 +17,9 @@ export function createEffects() {
         ["wildfire",     { paint: wildfire,      duration: 1460, still: .33 }],
         ["stormcall",    { paint: stormcall,     duration: 1190, still: .28 }],
         ["prism",        { paint: prism,         duration: 1440, still: .37 }],
-        ["shooting-stars", { paint: shootingStars, duration: 1850, still: .42 }]
+        ["shooting-stars", { paint: shootingStars, duration: 1850, still: .42 }],
+        ["petal-drift",   { paint: petalDrift,   duration: 1780, still: .44 }],
+        ["rune-echo",     { paint: runeEcho,     duration: 1280, still: .42 }],
+        ["lantern-wisps", { paint: lanternWisps, duration: 1850, still: .53 }]
     ]);
 }
