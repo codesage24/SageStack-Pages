@@ -336,17 +336,18 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     }
     reducedMotion.addEventListener("change", onMotionPreferenceChanged);
     stage.on("click tap", ({ target, evt }) => {
-        if (!state?.own || state.busy || multiSelect.boxed || target !== stage ||
+        if (!state || state.busy || multiSelect.boxed || target !== stage ||
             (evt.button != null && evt.button !== 0)) { return; }
-        const surface = seat.querySelector("[data-playmat-interactive]");
-        if (!surface) { return; }
+        const surface = state.own && seat.querySelector("[data-playmat-interactive]");
+        const pet = seat.querySelector(".turn-pet pet-atlas-greeting");
+        if (!surface && !pet) { return; }
         const { clientX, clientY } = evt.changedTouches?.[0] ?? evt;
         if (!battlefieldTargets.get(seat)?.(clientX, clientY)) { return; }
         const badge = seat.querySelector(".player-badge").getBoundingClientRect();
         if (clientX >= badge.left && clientX < badge.right && clientY >= badge.top && clientY < badge.bottom) { return; }
-        surface.dispatchEvent(new CustomEvent("playmat-click", {
-            detail: { clientX, clientY, touch: !!evt.changedTouches || evt.pointerType === "touch" }
-        }));
+        const detail = { clientX, clientY, touch: !!evt.changedTouches || evt.pointerType === "touch" };
+        pet?.dispatchEvent(new CustomEvent("pet-field-click", { detail }));
+        if (surface) { surface.dispatchEvent(new CustomEvent("playmat-click", { detail })); }
     });
     const rotations = new Map();
     let handEntries = [];

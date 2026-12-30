@@ -23,17 +23,28 @@ button:disabled[b-3hki00kru6] { opacity: .65; cursor: wait; }
 p[b-3hki00kru6] { overflow-wrap: anywhere; }
 .error[b-3hki00kru6] { color: var(--error); font-size: .92rem; }
 .recovery-link[b-3hki00kru6] { justify-self: start; color: var(--violet); font-size: .9rem; text-decoration: underline; }
+/* /Components/Account/EntranceSettings.razor.rz.scp.css */
+.thumbnail img[b-wdnxtfjc6v] { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+dialog[b-wdnxtfjc6v] {
+    width: min(74rem, 95vw);
+    max-height: 92dvh;
+    box-sizing: border-box;
+    padding: 1rem;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    background: var(--panel);
+    color: var(--ink);
+}
+dialog[b-wdnxtfjc6v]::backdrop { background: rgb(10 7 16 / 68%); }
+dialog header[b-wdnxtfjc6v] { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+dialog h2[b-wdnxtfjc6v] { margin: 0; font-size: 1.25rem; }
 /* /Components/Appearance/AppearancePreview.razor.rz.scp.css */
-.choice[b-ftu8c9ghbx] { display: grid; align-content: start; gap: .35rem; padding: .75rem; min-width: 0; border: 1px solid var(--line); border-radius: .75rem; background: var(--panel); }
-.thumbnail[b-ftu8c9ghbx] { position: relative; display: grid; place-items: center; height: 11rem; overflow: hidden; border-radius: .5rem; background: var(--surface); }
 .thumbnail[b-ftu8c9ghbx]  .preview { width: 100%; height: 100%; }
 .thumbnail[b-ftu8c9ghbx]  .preview img { object-fit: contain; }
 .thumbnail[b-ftu8c9ghbx]  [data-kind="Playmat"] img { object-fit: fill; }
 .thumbnail[b-ftu8c9ghbx]  [data-kind="Avatar"] { width: 8rem; height: 8rem; }
 .thumbnail[b-ftu8c9ghbx]  [data-kind="Avatar"] img { object-fit: cover; }
-.edit[b-ftu8c9ghbx] { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(10 8 18 / 65%); color: white; font-size: 2rem; opacity: 0; }
-.choice:is(:hover, :focus-visible) .edit[b-ftu8c9ghbx] { opacity: 1; }
-.caption[b-ftu8c9ghbx] { color: var(--muted); overflow-wrap: anywhere; }
 /* /Components/Appearance/BattlefieldEntrancePicker.razor.rz.scp.css */
 .entrances[b-836siq6hio] {
     --edge: var(--line);
@@ -1338,6 +1349,76 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     48% { opacity: .95; }
     65% { transform: translate(var(--dx), var(--dy)) scale(.65); }
 }
+/* /Components/Pets/EclipseMagpie/MagpieEclipse.razor.rz.scp.css */
+.magpie[b-gt04v4ix8h] { display: block; --eclipse-duration: 4s; }
+.turn-pet .magpie[b-gt04v4ix8h] { --eclipse-duration: 2.58s; }
+.sun[b-gt04v4ix8h], .moon[b-gt04v4ix8h], .corona[b-gt04v4ix8h] {
+    position: absolute;
+    width: 11%;
+    aspect-ratio: 1;
+    left: 9%;
+    top: 26%;
+    border-radius: 50%;
+    opacity: 0;
+}
+.sun[b-gt04v4ix8h] {
+    background: radial-gradient(circle at 35% 30%, #fffecc 5%, #ffcf67 49%, #db861f 100%);
+    box-shadow: 0 0 .48em #ffc35a;
+}
+.moon[b-gt04v4ix8h] {
+    background: radial-gradient(circle at 30% 28%, #a1a5bd, #424662 62%, #121a34);
+}
+.corona[b-gt04v4ix8h] {
+    box-sizing: border-box;
+    border: .12em solid #ffe9a5;
+    box-shadow: 0 0 .32em .12em #ffb43b, 0 0 .8em .14em #ffd69b;
+}
+.shadow[b-gt04v4ix8h] {
+    position: absolute;
+    left: 4%;
+    top: 80%;
+    width: 41%;
+    height: 5%;
+    background: radial-gradient(ellipse closest-side, #201333bd, transparent);
+    opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .magpie[b-gt04v4ix8h]  pet-atlas-greeting[data-playing] .atlas-frame {
+        animation: steal-sky-b-gt04v4ix8h var(--eclipse-duration) step-end both;
+    }
+    pet-atlas-greeting[data-playing] .sun[b-gt04v4ix8h] { animation: lift-sun-b-gt04v4ix8h var(--eclipse-duration) ease-in-out both; }
+    pet-atlas-greeting[data-playing] .moon[b-gt04v4ix8h] { animation: pluck-moon-b-gt04v4ix8h var(--eclipse-duration) ease-in-out both; }
+    pet-atlas-greeting[data-playing] .corona[b-gt04v4ix8h] { animation: totality-b-gt04v4ix8h var(--eclipse-duration) ease-in-out both; }
+    pet-atlas-greeting[data-playing] .shadow[b-gt04v4ix8h] { animation: pool-shadow-b-gt04v4ix8h var(--eclipse-duration) ease-in-out both; }
+}
+@keyframes steal-sky-b-gt04v4ix8h {
+    0%, 92%, 100% { transform: translate(0, 0); }
+    9%, 82%       { transform: translate(-50%, 0); }
+    28%           { transform: translate(0, -50%); }
+    56%           { transform: translate(-50%, -50%); }
+}
+@keyframes lift-sun-b-gt04v4ix8h {
+    0%, 10%, 93%, 100% { opacity: 0; transform: translate(205%, 140%) scale(.12); }
+    17% { opacity: .9; }
+    28%, 79% { opacity: 1; transform: none; }
+}
+@keyframes pluck-moon-b-gt04v4ix8h {
+    0%, 30% { opacity: 0; transform: translate(-64%, 427%) scale(.22, .12); }
+    39% { opacity: 1; transform: translate(-59%, 380%) scale(.77); }
+    57%, 79% { opacity: 1; transform: scale(.91); }
+    92%, 100% { opacity: 0; transform: translate(205%, 140%) scale(.12); }
+}
+@keyframes totality-b-gt04v4ix8h {
+    0%, 52% { opacity: 0; transform: scale(.8); }
+    62% { opacity: 1; transform: scale(1.12); }
+    76% { opacity: .85; transform: scale(1.04); }
+    84%, 100% { opacity: 0; transform: scale(.88); }
+}
+@keyframes pool-shadow-b-gt04v4ix8h {
+    0%, 12%, 91%, 100% { opacity: 0; transform: scaleX(.55); }
+    28%, 49% { opacity: .8; transform: scaleX(1); }
+    64%, 81% { opacity: .3; transform: scaleX(.7); }
+}
 /* /Components/Pets/LanterncapOwl/OwlGreeting.razor.rz.scp.css */
 .owl-greeting[b-o3aihvha3i], .figure[b-o3aihvha3i] { display: block; position: relative; }
 .figure[b-o3aihvha3i] { transform-origin: 52% 82%; isolation: isolate; }
@@ -1575,6 +1656,29 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
     68% { opacity: .85; transform: translate(12%, -30%) rotate(8deg); }
     100% { opacity: 0; transform: translate(24%, -90%) rotate(-7deg) scale(.65); }
 }
+/* /Components/Pets/PetAtlasGreeting.razor.rz.scp.css */
+pet-atlas-greeting[b-qa0ibq8rb9], .portrait[b-qa0ibq8rb9] { display: block; }
+pet-atlas-greeting[b-qa0ibq8rb9] { position: relative; isolation: isolate; }
+.atlas-layer[b-qa0ibq8rb9] {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+}
+/* Four equal, registered poses: idle, anticipation, display, recovery. */
+.atlas-frame[b-qa0ibq8rb9] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 200%;
+    height: 200%;
+    max-width: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    pet-atlas-greeting[data-playing] .portrait[b-qa0ibq8rb9] { visibility: hidden; }
+    pet-atlas-greeting[data-playing] .atlas-layer[b-qa0ibq8rb9] { visibility: visible; }
+}
 /* /Components/Pets/PetSprite.razor.rz.scp.css */
 .pet-preview[b-45pl69nasq] { display: block; position: relative; isolation: isolate; }
 .pet-preview img[b-45pl69nasq] { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
@@ -1587,6 +1691,46 @@ h2[b-7x2grbf25u] { margin: 0 0 1rem; }
 
 @keyframes pet-greet-b-45pl69nasq {
     50% { transform: translateY(-3%); }
+}
+/* /Components/Pets/RoseglassMantis/MantisPrism.razor.rz.scp.css */
+.mantis[b-7w7rjtyv92] { display: block; --mantis-duration: 2.9s; }
+.turn-pet .mantis[b-7w7rjtyv92] { --mantis-duration: 2.35s; }
+.shard[b-7w7rjtyv92] {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w, 8%);
+    height: 3.4%;
+    opacity: 0;
+    background: linear-gradient(145deg, white, var(--glass) 45%, var(--glass));
+    clip-path: polygon(0 48%, 62% 0, 100% 55%, 30% 100%);
+    transform-origin: center;
+}
+.rose[b-7w7rjtyv92]  { --x: 43%; --y: 68%; --dx: -236%; --dy: 400%; --angle: -18deg; --glass: #ff5295; }
+.honey[b-7w7rjtyv92] { --x: 47%; --y: 70%; --dx: -128%; --dy: 500%; --angle: 13deg;  --glass: #ffcc45; --w: 6%; }
+.mint[b-7w7rjtyv92]  { --x: 51%; --y: 67%; --dx: 65%;   --dy: 614%; --angle: -8deg;  --glass: #57ebcf; }
+.lilac[b-7w7rjtyv92] { --x: 55%; --y: 65%; --dx: 185%;  --dy: 475%; --angle: 16deg;  --glass: #c197ff; --w: 6%; }
+.blue[b-7w7rjtyv92]  { --x: 57%; --y: 64%; --dx: 248%;  --dy: 345%; --angle: 24deg;  --glass: #70bfff; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .mantis[b-7w7rjtyv92]  pet-atlas-greeting[data-playing] .atlas-frame {
+        animation: fan-wings-b-7w7rjtyv92 var(--mantis-duration) step-end both;
+    }
+    pet-atlas-greeting[data-playing] .shard[b-7w7rjtyv92] {
+        animation: scatter-b-7w7rjtyv92 var(--mantis-duration) ease-out both;
+    }
+}
+@keyframes fan-wings-b-7w7rjtyv92 {
+    0%, 89%, 100% { transform: translate(0, 0); }
+    13%, 79%      { transform: translate(-50%, 0); }
+    27%           { transform: translate(0, -50%); }
+    64%           { transform: translate(-50%, -50%); }
+}
+@keyframes scatter-b-7w7rjtyv92 {
+    0%, 26% { opacity: 0; transform: scale(.12); }
+    35% { opacity: .9; }
+    56% { opacity: .92; transform: translate(var(--dx), var(--dy)) rotate(var(--angle)); }
+    74%, 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--angle)) scale(.4); }
 }
 /* /Components/Pets/SunveilKoi/KoiSwim.razor.rz.scp.css */
 .koi-pet[b-99xne7mtq5] { display: block; position: relative; }
@@ -3651,6 +3795,11 @@ footer[b-gp4n9zhi6q] { border-top: 1px solid var(--line); padding-top: .75rem; }
 }
 /* /Pages/Account.razor.rz.scp.css */
 .appearance[b-8lld2thxzu] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 1rem; }
+.appearance[b-8lld2thxzu]  .appearance-tile { display: grid; align-content: start; gap: .35rem; padding: .75rem; min-width: 0; border: 1px solid var(--line); border-radius: .75rem; background: var(--panel); text-align: start; font-weight: inherit; }
+.appearance[b-8lld2thxzu]  .appearance-tile .thumbnail { position: relative; display: grid; place-items: center; height: 11rem; overflow: hidden; border-radius: .5rem; background: var(--surface); }
+.appearance[b-8lld2thxzu]  .appearance-tile .edit { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(10 8 18 / 65%); color: white; font-size: 2rem; opacity: 0; }
+.appearance[b-8lld2thxzu]  .appearance-tile:is(:hover, :focus-visible) .edit { opacity: 1; }
+.appearance[b-8lld2thxzu]  .appearance-tile .caption { color: var(--muted); overflow-wrap: anywhere; }
 /* /Pages/Changelog.razor.rz.scp.css */
 .changelog section[b-7105tf0gpo] {
     display: grid;

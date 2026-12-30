@@ -22,10 +22,11 @@ window.sageStack = {
     },
     restoreAppearances(owner, choices) {
         for (const [category, id] of Object.entries(choices)) {
-            const match = /^(Playmat|CardBack|Avatar|Pet|VictoryScreen|DefeatScreen-([a-zA-Z0-9-]+))$/.exec(category);
+            const match = /^(Playmat|CardBack|Avatar|Pet|VictoryScreen|DefeatScreen-([a-zA-Z0-9-]+)|BattlefieldEntrance-(card|commander))$/.exec(category);
             if (!match) continue;
-            const kind = match[2] ? "DefeatScreen" : category;
-            const key = "SageStack." + kind + "/" + encodeURIComponent(owner) + (match[2] ? "/" + encodeURIComponent(match[2]) : "");
+            const slot = match[2] ?? match[3];
+            const kind = slot ? category.slice(0, category.indexOf("-")) : category;
+            const key = "SageStack." + kind + "/" + encodeURIComponent(owner) + (slot ? "/" + encodeURIComponent(slot) : "");
             if (id === null) localStorage.removeItem(key);
             else localStorage.setItem(key, id);
         }
