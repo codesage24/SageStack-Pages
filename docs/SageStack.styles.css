@@ -2593,6 +2593,8 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     font-size: .7rem;
 }
 .actor[b-a2q5m95gtv] { color: var(--actor-color, inherit); font-weight: 700; }
+.planar-face[b-a2q5m95gtv] { display: inline-flex; align-items: baseline; gap: .15em; white-space: nowrap; }
+.planar-face svg[b-a2q5m95gtv] { align-self: center; width: 1em; height: 1em; fill: currentColor; }
 .turn ul[b-a2q5m95gtv] { list-style: none; padding: 0; margin: .35rem 0; }
 .turn li[b-a2q5m95gtv] { padding: .4rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .life-gained[b-a2q5m95gtv] { color: light-dark(#16703b, #80df9c); }
@@ -3396,6 +3398,7 @@ footer button:disabled[b-xucho9rfmu] { opacity: .55; cursor: default; }
     text-shadow: 0 1px 2px #190c28, 0 0 .12em #190c28;
 }
 .coin .face b[b-hcz6jyo3e4] { inset-block-start: 37%; color: #412806; font: bold .16em/1 Georgia, serif; text-shadow: 0 1px #ffecaf; }
+.face[data-planar-symbol] b[b-hcz6jyo3e4] { inset: 26% 59% 9% 12%; }
 .shadow[b-hcz6jyo3e4] {
     position: absolute; top: .81em; width: 74%; height: .16em;
     border-radius: 50%; background: radial-gradient(ellipse, #110b18b3 0%, transparent 71%);
