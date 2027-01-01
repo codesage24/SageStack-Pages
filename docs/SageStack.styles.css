@@ -2780,10 +2780,16 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 .game-table[data-view="focused"][b-qalsnma0s6] {
     --seat-rail-width: clamp(6.4rem, 15vw, 12rem);
 }
-.seat-rail[b-qalsnma0s6] {
+.focused-sidebar[b-qalsnma0s6] {
     position: absolute;
     inset: 0 0 0 auto;
     width: var(--seat-rail-width);
+    display: flex;
+    flex-direction: column;
+}
+.seat-rail[b-qalsnma0s6] {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: .55rem;
@@ -2793,6 +2799,15 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     overscroll-behavior: contain;
     scrollbar-width: thin;
 }
+.follow-turn[b-qalsnma0s6] {
+    display: flex; flex: none; align-items: center; gap: .45rem;
+    min-height: 2.75rem; padding: .45rem .5rem;
+    border-top: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font-size: .85rem; font-weight: 650; cursor: pointer;
+}
+.follow-turn:hover[b-qalsnma0s6] { background: var(--panel); }
+.follow-turn input[b-qalsnma0s6] { flex: none; width: 1rem; height: 1rem; margin: 0; accent-color: var(--violet); }
+.follow-turn input:focus-visible[b-qalsnma0s6] { outline: 2px solid var(--violet); outline-offset: 2px; }
 .game-table[data-view="focused"] .player-zones[b-qalsnma0s6] {
     margin-inline-end: var(--seat-rail-width);
     border-inline-end: 1px solid var(--line);
@@ -3287,7 +3302,7 @@ footer button:disabled[b-xucho9rfmu] { opacity: .55; cursor: default; }
 }
 .counter button:disabled[b-xli3aiwa3g] { opacity: .5; cursor: default; }
 /* /Components/Tabletop/PlayerField.razor.rz.scp.css */
-.field-surface[b-mv9964xwyr] { position: absolute; inset: 0; z-index: 1; overflow: clip; }
+.field-surface[b-mv9964xwyr] { position: absolute; inset: 0; z-index: 1; overflow: clip; -webkit-touch-callout: none; }
 .field-surface[b-mv9964xwyr]  .selection-box {
     position: absolute;
     pointer-events: none;

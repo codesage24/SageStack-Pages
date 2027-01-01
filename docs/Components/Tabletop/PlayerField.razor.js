@@ -322,6 +322,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     for (const type of pressEvents) { host.addEventListener(type, guardPress, true); }
 
     let selection;
+    let touchHold;
+    const heldReleases = new WeakSet();
     const multiSelect = createBattlefieldSelection(host, stage, layer, permanents,
         () => state?.own && !state.busy && !dragging,
         (x, y) => battlefieldTargets.get(seat)?.(x, y));
@@ -338,7 +340,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     }
     reducedMotion.addEventListener("change", onMotionPreferenceChanged);
     stage.on("click tap", ({ target, evt }) => {
-        if (!state || state.busy || multiSelect.boxed || target !== stage ||
+        if (!state || state.busy || multiSelect.boxed || heldReleases.has(evt) || target !== stage ||
             (evt.button != null && evt.button !== 0)) { return; }
         const surface = state.own && seat.querySelector("[data-playmat-interactive]");
         const pet = seat.querySelector(".turn-pet pet-atlas-greeting");
@@ -600,9 +602,64 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         dialog.showModal();
     }
 
-    function openCardMenu(event, card, zone, submenu = null) {
-        event.evt.preventDefault();
-        event.evt.stopPropagation();
+    function startCardHold({ evt }, card) {
+        if (evt.touches.length !== 1 || !cardAvailable(card, "battlefield") || seat.closest("[data-targeting]")) { return; }
+        touchHold?.cancel();
+        const { identifier, clientX, clientY } = evt.touches[0];
+        const listeners = new AbortController();
+        const options = { signal: listeners.signal, capture: true, passive: false };
+        let opened = false;
+        const timer = setTimeout(() => {
+            const current = state.cards.find(c => c.id === card.id && c.zone === "battlefield");
+            const group = permanents.get(card.id);
+            const bounds = stage.content.getBoundingClientRect();
+            const hit = layer.getIntersection({ x: (clientX - bounds.left) * stage.width() / bounds.width,
+                y: (clientY - bounds.top) * stage.height() / bounds.height });
+            if (!current || !group || hit?.findAncestor(".field-card") !== group || hit.hasName("adjust-control") ||
+                !cardAvailable(current, "battlefield") || seat.closest("[data-targeting]")) {
+                cancel();
+                return;
+            }
+            opened = true;
+            if (group.draggable()) { group.stopDrag(); }
+            openCardMenu(clientX, clientY, current, "battlefield");
+        }, 500);
+
+        function cancel() {
+            clearTimeout(timer);
+            listeners.abort();
+            touchHold = null;
+        }
+        function finish(event) {
+            if (!Array.from(event.changedTouches).some(t => t.identifier === identifier)) { return; }
+            if (opened) {
+                // Konva still emits tap on touchend. Also suppress the browser's compatibility click.
+                heldReleases.add(event);
+                if (event.cancelable) { event.preventDefault(); }
+            }
+            cancel();
+        }
+        window.addEventListener("touchmove", event => {
+            if (opened) { return; }
+            const finger = Array.from(event.touches).find(t => t.identifier === identifier);
+            if (!finger || Math.hypot(finger.clientX - clientX, finger.clientY - clientY) > 8) { cancel(); }
+        }, options);
+        window.addEventListener("touchstart", () => { if (!opened) { cancel(); } }, options);
+        window.addEventListener("touchend", finish, options);
+        window.addEventListener("touchcancel", finish, options);
+        window.addEventListener("blur", cancel, options);
+        touchHold = { cancel };
+    }
+
+    function onCardContextMenu({ evt }, card, zone) {
+        evt.preventDefault();
+        evt.stopPropagation();
+        // The hold timer owns touch menus even when the browser also emits contextmenu.
+        if (zone === "battlefield" && (touchHold || evt.pointerType === "touch" || evt.sourceCapabilities?.firesTouchEvents)) { return; }
+        openCardMenu(evt.clientX, evt.clientY, card, zone);
+    }
+
+    function openCardMenu(clientX, clientY, card, zone, submenu = null) {
         const canAct = card && available(card, zone);
         const otherPlayerPermanent = !state.own && zone === "battlefield" && cardAvailable(card, zone);
         if (!canAct && !otherPlayerPermanent && !isPublicPile(zone)) { return; }
@@ -705,7 +762,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             }
             button.onclick = () => {
                 if (button.dataset.submenu || destination === "back") {
-                    openCardMenu(event, card, zone, button.dataset.submenu);
+                    openCardMenu(clientX, clientY, card, zone, button.dataset.submenu);
                     if (destination === "back") { cardMenu.querySelector(`[data-submenu="${submenu}"]`)?.focus(); }
                     return;
                 }
@@ -714,7 +771,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 if (destination === "spotlight") { return spotlightCard(card); }
                 if (destination === "createToken" && cardAvailable(card, zone)) { return submit("CreateToken", card.id); }
                 if (available(card, zone)) {
-                    if (destination === "target") { return targeting.begin(card.id, event.evt.clientX, event.evt.clientY); }
+                    if (destination === "target") { return targeting.begin(card.id, clientX, clientY); }
                     if (destination === "giveControl") { return submit("GiveControl", card.id, zone, value, .5, .5); }
                     if (destination === "clearTargets") { return submit("ClearTargets", card.id); }
                     if (destination === "turnFaceUp") { return submit("TurnFaceUp", card.id); }
@@ -744,7 +801,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             counterList.className = "counter-list";
             cardMenu.append(counterList);
         }
-        showMenu(cardMenu, event.evt.clientX, event.evt.clientY);
+        showMenu(cardMenu, clientX, clientY);
     }
 
     function requestImageRender() {
@@ -998,7 +1055,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         for (const [zone, area] of zones) {
             if (isPublicPile(zone)) {
                 const slotTarget = new K.Rect({ ...area, fill: "transparent" });
-                slotTarget.on("contextmenu", event => openCardMenu(event, null, zone));
+                slotTarget.on("contextmenu", event => onCardContextMenu(event, null, zone));
                 layer.add(slotTarget);
             }
             let visible = cards.filter(c => c.zone === zone);
@@ -1182,11 +1239,12 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     outline.hide();
                 });
                 if ((own || onBoard || isPublicPile(zone)) && zoneMenus[zone] && card.id) {
-                    group.on("contextmenu", event => openCardMenu(event, card, zone));
+                    group.on("contextmenu", event => onCardContextMenu(event, card, zone));
                 }
                 if (onBoard && card.id) {
+                    group.on("touchstart", event => startCardHold(event, card));
                     group.on("click tap", ({ evt }) => {
-                        if ((evt.button == null || evt.button === 0) && !multiSelect.boxed && !seat.closest("[data-targeting]")) {
+                        if ((evt.button == null || evt.button === 0) && !heldReleases.has(evt) && !multiSelect.boxed && !seat.closest("[data-targeting]")) {
                             return toggleTap(card);
                         }
                     });
@@ -1373,6 +1431,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         },
         destroy() {
             disposed = true;
+            touchHold?.cancel();
             for (const id of spotlights.keys()) { clearSpotlight(id); }
             seat.querySelector(".library-number[open]")?.close();
             clearBackHover();
