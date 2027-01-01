@@ -2825,13 +2825,17 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     .game-table[data-view="focused"] .target-controls[b-qalsnma0s6] { top: 6.75rem; }
 }
 
-/* A row with two players gets twice the height of a single-player row. */
-.table-row[b-qalsnma0s6] {
+.seat-grid[b-qalsnma0s6] {
     display: grid;
-    grid-template-columns: repeat(var(--players), minmax(0, 1fr));
-    flex: var(--players) 0 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    flex: 1;
     min-height: 0;
 }
+.seat-grid > .zone[b-qalsnma0s6] { grid-row: span 2; }
+.game-table:is([data-player-count="2"], [data-view="focused"]) .seat-grid[b-qalsnma0s6] { grid-template-columns: minmax(0, 1fr); }
+/* A single playmat in an odd final row uses half the height of a paired row. */
+.game-table:not(.with-log-seat) .seat-grid > .zone:last-child:nth-child(odd)[b-qalsnma0s6] { grid-column: 1 / -1; grid-row: span 1; }
 
 /* Three-player Split View reserves the lower-right seat for the game log. */
 .game-table.with-log-seat[b-qalsnma0s6] {
@@ -2840,10 +2844,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 }
 .with-log-seat .player-zones[b-qalsnma0s6] {
     grid-area: 1 / 1 / -1 / -1;
-    display: grid;
-    grid-template-rows: repeat(2, minmax(0, 1fr));
 }
-.with-log-seat .table-row[b-qalsnma0s6] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .game-table.with-log-seat .table-sidebar[b-qalsnma0s6] {
     grid-area: 2 / 2;
     z-index: 4;
@@ -3565,6 +3566,14 @@ dialog button[b-7b4c05njmg] {
 }
 .close[b-7b4c05njmg] { margin-left: auto; width: 2.65rem; padding: 0; background: var(--surface); font-size: 1.4rem; }
 .action[b-7b4c05njmg], .view-toggle[b-7b4c05njmg] { display: flex; align-items: center; justify-content: space-between; text-align: start; }
+.split-seat[b-7b4c05njmg] { display: grid; gap: .35rem; font-weight: 650; }
+.split-seat select[b-7b4c05njmg] {
+    min-height: 2.65rem; width: 100%; padding: .5rem .7rem;
+    border: 1px solid var(--field-line); border-radius: .6rem;
+    background: var(--panel); color: var(--ink); font: inherit; cursor: pointer;
+}
+.split-seat select:hover[b-7b4c05njmg] { border-color: var(--violet); }
+.split-seat select:focus-visible[b-7b4c05njmg] { outline: 3px solid var(--violet); outline-offset: 2px; }
 .game-actions[b-7b4c05njmg] { display: grid; gap: inherit; margin-block-start: auto; }
 .action[b-7b4c05njmg]::after {
     content: "";
