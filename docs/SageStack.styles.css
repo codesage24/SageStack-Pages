@@ -2724,6 +2724,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 .log-header[b-qalsnma0s6] { display: flex; flex: none; align-items: center; justify-content: flex-end; padding-inline-end: .25rem; }
 .sidebar-toggle:hover[b-qalsnma0s6] { background: var(--panel); }
 .table-sidebar[data-size="Collapsed"][b-qalsnma0s6] { width: 4.5rem; }
+.table-sidebar[data-size="Collapsed"] .log-header[b-qalsnma0s6] { justify-content: center; padding-inline-end: 0; }
 .table-settings[b-qalsnma0s6] {
     box-sizing: border-box;
     width: min(24rem, 92vw);
