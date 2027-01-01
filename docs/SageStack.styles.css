@@ -2721,6 +2721,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 .table-sidebar[data-size="Compact"][b-qalsnma0s6] { width: min(13rem, 32vw); }
 .game-table[data-player-count="2"] .table-sidebar[data-size="Expanded"][b-qalsnma0s6] { width: 25%; }
 .game-table[data-player-count="2"] .table-sidebar[data-size="Compact"][b-qalsnma0s6] { width: 16%; }
+.log-header[b-qalsnma0s6] { display: flex; flex: none; align-items: center; justify-content: flex-end; padding-inline-end: .25rem; }
 .sidebar-toggle:hover[b-qalsnma0s6] { background: var(--panel); }
 .table-sidebar[data-size="Collapsed"][b-qalsnma0s6] { width: 4.5rem; }
 .table-settings[b-qalsnma0s6] {
@@ -2763,7 +2764,8 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     align-items: center;
     gap: .5rem;
     padding: .55rem;
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     border: 0;
     background: transparent;
     color: inherit;
@@ -3500,27 +3502,19 @@ button[b-tq1s1ysvu0] { padding: .6rem .85rem; border: 1px solid var(--field-line
 button:enabled:hover[b-tq1s1ysvu0] { border-color: var(--violet); }
 button:disabled[b-tq1s1ysvu0] { cursor: default; opacity: .55; }
 /* /Components/Tabletop/TableMenu.razor.rz.scp.css */
-.table-tools[b-7b4c05njmg] {
-    position: absolute;
-    top: .65rem;
-    right: calc(var(--seat-rail-width, 0px) + .65rem);
-    z-index: 6;
-    display: grid;
-    gap: .35rem;
-}
-.table-tools button[b-7b4c05njmg] {
+.menu-toggle[b-7b4c05njmg] {
+    flex: none;
     display: grid;
     place-items: center;
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
-    border: 1px solid #9584ae;
-    border-radius: .85rem;
-    background: #292136;
-    color: #e1cff7;
-    box-shadow: 0 2px 7px #110a1b66;
+    border: 0;
+    border-radius: .35rem;
+    background: transparent;
+    color: var(--ink);
 }
-.table-tools button:hover[b-7b4c05njmg] { background: #433450; border-color: #dcc4ff; }
+.menu-toggle:hover[b-7b4c05njmg] { background: var(--panel); }
 .view-toggle svg[b-7b4c05njmg] { width: 1.35rem; height: 1.35rem; }
 .hamburger[b-7b4c05njmg] {
     display: grid;
@@ -3570,7 +3564,7 @@ dialog button[b-7b4c05njmg] {
     font-weight: 650;
 }
 .close[b-7b4c05njmg] { margin-left: auto; width: 2.65rem; padding: 0; background: var(--surface); font-size: 1.4rem; }
-.action[b-7b4c05njmg] { display: flex; align-items: center; justify-content: space-between; text-align: start; }
+.action[b-7b4c05njmg], .view-toggle[b-7b4c05njmg] { display: flex; align-items: center; justify-content: space-between; text-align: start; }
 .game-actions[b-7b4c05njmg] { display: grid; gap: inherit; margin-block-start: auto; }
 .action[b-7b4c05njmg]::after {
     content: "";
