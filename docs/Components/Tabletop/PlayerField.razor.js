@@ -21,6 +21,8 @@ const libraryViewActions = [
     ["View All", "viewAll"]
 ];
 
+const spotlightAction = ["Spotlight", "spotlight", false, "S"];
+
 const zoneMenus = {
     battlefield: [
         "Permanent",
@@ -460,42 +462,16 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         return multiSelect.ids.size > 1 && multiSelect.ids.has(card.id) ? [...multiSelect.ids] : null;
     }
 
-    function toggleTap(card, ids = selectedIdsForTap(card)) {
+    function toggleTap(card) {
         if (available(card, "battlefield")) {
-            return submit("SetTapped", card.id, !card.tapped, ids);
+            return submit("SetTapped", card.id, !card.tapped, selectedIdsForTap(card));
         }
     }
 
-    let firstClick;
-    function interruptClick(event) {
-        if (event.button === 0 && stage.content.contains(event.target)) {
-            const bounds = stage.content.getBoundingClientRect();
-            const hit = layer.getIntersection({ x: (event.clientX - bounds.left) * stage.width() / bounds.width,
-                y: (event.clientY - bounds.top) * stage.height() / bounds.height });
-            if (hit?.findAncestor(".field-card")?.getAttr("permanentId") === firstClick.card.id && !hit.hasName("adjust-control")) { return; }
+    function spotlightCard(card) {
+        if (!seat.closest("[data-targeting]") && cardAvailable(card, "battlefield")) {
+            return receiver.invokeMethodAsync("SpotlightCard", card.id);
         }
-        finishClick(true);
-    }
-    function finishClick(tap) {
-        if (!firstClick) { return; }
-        const { timer, card, ids, own } = firstClick;
-        clearTimeout(timer);
-        document.removeEventListener("pointerdown", interruptClick, true);
-        firstClick = null;
-        if (tap && own && !seat.closest("[data-targeting]")) { toggleTap(card, ids); }
-    }
-    function clickPermanent(event, card) {
-        const pointer = event.evt.changedTouches?.[0] ?? event.evt;
-        if (multiSelect.boxed || seat.closest("[data-targeting]") || (pointer.button != null && pointer.button !== 0) ||
-            !cardAvailable(card, "battlefield")) { return; }
-        // Match the logical card even if loaded artwork rebuilt its Konva group between clicks.
-        const double = firstClick?.card.id === card.id && firstClick.type === event.type &&
-            Math.hypot(pointer.clientX - firstClick.x, pointer.clientY - firstClick.y) <= 12;
-        finishClick(!double);
-        if (double) { return receiver.invokeMethodAsync("SpotlightCard", card.id); }
-        firstClick = { card, ids: selectedIdsForTap(card), own: state.own, type: event.type, x: pointer.clientX, y: pointer.clientY,
-            timer: setTimeout(() => finishClick(true), K.dblClickWindow) };
-        document.addEventListener("pointerdown", interruptClick, true);
     }
 
     function hoveringLibrary(pile, pointer) {
@@ -511,15 +487,27 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
     function onCardShortcut(event) {
         const key = event.key.toUpperCase();
         const matchesKey = action => Array.isArray(action) && action[3] === key;
+        const isSpotlight = matchesKey(spotlightAction);
         const libraryAction = zoneMenus.library.find(matchesKey) ?? libraryViewActions.find(matchesKey);
         const handAction = zoneMenus.hand.find(matchesKey) ?? libraryPlacements.find(matchesKey);
-        if ((!libraryAction && !handAction) || event.repeat || event.isComposing || event.defaultPrevented ||
-            event.ctrlKey || event.altKey || event.metaKey || !state?.own || state.busy || dragging ||
+        if ((!libraryAction && !handAction && !isSpotlight) || event.repeat || event.isComposing || event.defaultPrevented ||
+            event.ctrlKey || event.altKey || event.metaKey || !state || state.busy || dragging ||
             multiSelect.drawing || event.target.isContentEditable ||
             event.target.closest?.("input, textarea, select") || seat.closest("[data-targeting]") ||
             document.querySelector("dialog[open], .table-context-menu:popover-open")) { return; }
 
         const pointer = stage.getPointersPositions()[0];
+        const group = pointer && stage.content.matches(":hover")
+            ? layer.getIntersection(pointer)?.findAncestor(".field-card") : null;
+        const permanentId = group?.getAttr("permanentId");
+        if (isSpotlight && permanentId) {
+            const card = state.cards.find(c => c.id === permanentId);
+            if (card) {
+                event.preventDefault();
+                return spotlightCard(card);
+            }
+        }
+        if (!state.own) { return; }
         const pile = seat.querySelector('[data-zone="library"]');
         if (libraryAction && hoveringLibrary(pile, pointer)) {
             const top = state.cards.findLast(card => card.zone === "library");
@@ -536,9 +524,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             }
             return;
         }
-        if (!stage.content.matches(":hover")) { return; }
-        const group = pointer && layer.getIntersection(pointer)?.findAncestor(".field-card");
-        const handId = group?.getAttr("handCardId");
+        if (!group) { return; }
+        const handId = group.getAttr("handCardId");
         if (handId && handAction) {
             const card = state.cards.find(c => c.id === handId);
             if (card && available(card, "hand")) {
@@ -548,9 +535,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             return;
         }
         if (key !== "T" && key !== "R") { return; }
-        const id = group?.getAttr("permanentId");
-        if (!id) { return; }
-        const card = state.cards.find(c => c.id === id);
+        if (!permanentId) { return; }
+        const card = state.cards.find(c => c.id === permanentId);
         if (!card || !available(card, "battlefield")) { return; }
         event.preventDefault();
         if (key === "R") {
@@ -618,8 +604,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         event.evt.preventDefault();
         event.evt.stopPropagation();
         const canAct = card && available(card, zone);
-        const copyOnly = !state.own && zone === "battlefield" && cardAvailable(card, zone);
-        if (!canAct && !copyOnly && !isPublicPile(zone)) { return; }
+        const otherPlayerPermanent = !state.own && zone === "battlefield" && cardAvailable(card, zone);
+        if (!canAct && !otherPlayerPermanent && !isPublicPile(zone)) { return; }
         clearTokenPreview();
         updatePreview(null);
         const tokens = zone === "battlefield" && !card.faceDown ? card.relatedTokens ?? [] : [];
@@ -627,8 +613,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         const recipients = Array.from(seat.closest(".game-table").querySelectorAll(".seat-rail [data-transferable]"))
             .filter(entry => entry.dataset.previewSeat !== host.dataset.playerId);
         let [title, ...actions] = zoneMenus[zone];
-        if (copyOnly) {
-            actions = [["Create token copy", "createToken"]];
+        if (otherPlayerPermanent) {
+            actions = [spotlightAction, ["Create token copy", "createToken"]];
         } else if (submenu === "choosePlacement") {
             title = "Put";
             actions = [["< Back", "back"], ...libraryPlacements];
@@ -657,6 +643,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         } else if (zone === "battlefield") {
             actions.unshift(
                 [(card.tapped ? "Untap" : "Tap") + (tapIds ? " selected cards" : ""), "toggleTap", false, "T"],
+                spotlightAction,
                 ["Target", "target", false, "R"],
                 ...(targeting.hasTargets(card.id) ? [["Clear Targets", "clearTargets"]] : []),
                 ...(card.faceDown ? [["Turn face up", "turnFaceUp"]] : []),
@@ -677,7 +664,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             const view = ["View face-up cards", "viewPile"];
             actions = canAct ? [view, null, ...actions] : [view];
         }
-        selection = canAct || copyOnly ? { card, zone } : null;
+        selection = canAct || otherPlayerPermanent ? { card, zone } : null;
         cardMenu.setAttribute("aria-label", title + " card actions");
         const heading = document.createElement("strong");
         heading.textContent = title;
@@ -724,6 +711,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                 }
                 hideMenu(cardMenu);
                 if (destination === "viewPile") { return receiver.invokeMethodAsync("OpenPublicPile", zone); }
+                if (destination === "spotlight") { return spotlightCard(card); }
                 if (destination === "createToken" && cardAvailable(card, zone)) { return submit("CreateToken", card.id); }
                 if (available(card, zone)) {
                     if (destination === "target") { return targeting.begin(card.id, event.evt.clientX, event.evt.clientY); }
@@ -1197,7 +1185,20 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     group.on("contextmenu", event => openCardMenu(event, card, zone));
                 }
                 if (onBoard && card.id) {
-                    group.on("click tap", event => clickPermanent(event, card));
+                    group.on("click tap", ({ evt }) => {
+                        if ((evt.button == null || evt.button === 0) && !multiSelect.boxed && !seat.closest("[data-targeting]")) {
+                            return toggleTap(card);
+                        }
+                    });
+                    group.on("pointerdown", ({ evt }) => {
+                        // Consume the wheel press before it can start browser autoscroll or a Konva mouse drag.
+                        if (evt.button === 1) { evt.preventDefault(); }
+                    });
+                    group.on("pointerclick", ({ evt, target }) => {
+                        if (evt.button === 1 && !target.hasName("adjust-control")) {
+                            return spotlightCard(card);
+                        }
+                    });
                 } else if (zone === "library" && movable) {
                     group.on("click tap", event => {
                         if (multiSelect.boxed || state.busy || (event.evt.button != null && event.evt.button !== 0)) { return; }
@@ -1212,7 +1213,6 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                         return;
                     }
                     groupDrag = onBoard && multiSelect.beginDrag(card.id);
-                    finishClick(firstClick?.card.id !== card.id);
                     drawMotion.interrupt(group);
                     ownsDrag = true;
                     dragging = true;
@@ -1346,7 +1346,6 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         playSpotlight,
         update(cards, own, busy, back, hand, library, fieldSize = 100, backEffect = null, teammate = false) {
             if (disposed) { return; }
-            if (busy || own !== state?.own) { finishClick(false); }
             if (busy || reducedMotion.matches || (state && own !== state.own)) {
                 drawMotion.clear(own === state?.own && !reducedMotion.matches);
             } else if (state && !own && !state.busy && hand === state.hand + 1 && library === state.library - 1) {
@@ -1374,7 +1373,6 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         },
         destroy() {
             disposed = true;
-            finishClick(false);
             for (const id of spotlights.keys()) { clearSpotlight(id); }
             seat.querySelector(".library-number[open]")?.close();
             clearBackHover();
