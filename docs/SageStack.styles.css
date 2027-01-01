@@ -2646,7 +2646,7 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 }
 .table-art-progress progress[b-qalsnma0s6] { width: 100%; accent-color: var(--violet); }
 .table-art-progress span:empty[b-qalsnma0s6] { display: none; }
-.table-loading button[b-qalsnma0s6] {
+.table-loading button[b-qalsnma0s6], .table-settings button[b-qalsnma0s6] {
     padding: .35rem .65rem;
     border: 1px solid var(--field-line);
     border-radius: .4rem;
@@ -2655,7 +2655,8 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     font: inherit;
     cursor: pointer;
 }
-.table-loading button:is(:hover, :focus-visible)[b-qalsnma0s6] { border-color: var(--violet); }
+.table-loading button:is(:hover, :focus-visible)[b-qalsnma0s6], .table-settings button:is(:hover, :focus-visible)[b-qalsnma0s6] { border-color: var(--violet); }
+.game-mute[b-qalsnma0s6] { min-width: 4.75em; }
 @keyframes table-pulse-b-qalsnma0s6 { to { opacity: .55; transform: translateY(-.25rem); } }
 @media (prefers-reduced-motion: reduce) {
     .table-loading img[b-qalsnma0s6] { animation: none; }
@@ -2720,40 +2721,25 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
 .table-sidebar[data-size="Compact"][b-qalsnma0s6] { width: min(13rem, 32vw); }
 .game-table[data-player-count="2"] .table-sidebar[data-size="Expanded"][b-qalsnma0s6] { width: 25%; }
 .game-table[data-player-count="2"] .table-sidebar[data-size="Compact"][b-qalsnma0s6] { width: 16%; }
-.log-header[b-qalsnma0s6] { display: flex; align-items: center; }
-.log-header button:hover[b-qalsnma0s6] { background: var(--panel); }
-.log-settings-toggle[b-qalsnma0s6] {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    margin-right: .25rem;
-    padding: .3rem;
-    border: 0;
-    border-radius: .35rem;
-    background: transparent;
-    color: var(--ink);
-    cursor: pointer;
-}
-.log-settings-toggle svg[b-qalsnma0s6] { width: 1.25rem; height: 1.25rem; }
+.sidebar-toggle:hover[b-qalsnma0s6] { background: var(--panel); }
 .table-sidebar[data-size="Collapsed"][b-qalsnma0s6] { width: 4.5rem; }
 .table-settings[b-qalsnma0s6] {
-    position: fixed;
-    inset: 3rem auto auto .35rem;
-    top: anchor(bottom, 3rem);
-    left: clamp(.35rem, anchor(left, .35rem), 100vw - 15.5rem);
     box-sizing: border-box;
-    width: min(15rem, calc(100vw - .7rem));
-    margin: 0;
-    padding: .85rem;
-    border: 1px solid var(--line);
-    border-radius: .65rem;
+    width: min(24rem, 92vw);
+    max-height: 88dvh;
+    margin: auto;
+    padding: 1.25rem;
+    border: 1px solid var(--field-line);
+    border-radius: .85rem;
     color: var(--ink);
     background: var(--surface);
     box-shadow: 0 .35rem 1rem #0004;
 }
-.table-settings:popover-open[b-qalsnma0s6] { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .65rem; }
+.table-settings[open][b-qalsnma0s6] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; }
+.table-settings[b-qalsnma0s6]::backdrop { background: rgb(12 9 18 / 72%); }
+.table-settings header[b-qalsnma0s6] { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
+.table-settings h2[b-qalsnma0s6] { margin: 0; font-size: 1.2rem; }
+.table-settings header button[b-qalsnma0s6] { width: 2.5rem; height: 2.5rem; padding: 0; font-size: 1.4rem; }
 .table-settings label[b-qalsnma0s6] { font-weight: 700; }
 .table-settings output[b-qalsnma0s6] { font-size: .85rem; font-variant-numeric: tabular-nums; }
 .roller-setting[b-qalsnma0s6] { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .65rem; border-top: 1px solid var(--line); cursor: pointer; }
@@ -3585,6 +3571,7 @@ dialog button[b-7b4c05njmg] {
 }
 .close[b-7b4c05njmg] { margin-left: auto; width: 2.65rem; padding: 0; background: var(--surface); font-size: 1.4rem; }
 .action[b-7b4c05njmg] { display: flex; align-items: center; justify-content: space-between; text-align: start; }
+.game-actions[b-7b4c05njmg] { display: grid; gap: inherit; margin-block-start: auto; }
 .action[b-7b4c05njmg]::after {
     content: "";
     width: .42rem;

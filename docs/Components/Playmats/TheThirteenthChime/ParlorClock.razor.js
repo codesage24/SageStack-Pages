@@ -1,11 +1,12 @@
 import { bindParlorProp } from "./TheThirteenthChime.razor.js";
+import { bindGameSound, observeGameVolume } from "../../../js/gameAudio.js";
 
 function bindTick(host, chimeUrl) {
     if (!chimeUrl || !window.AudioContext) return () => {};
     const hand = host.querySelector(".minute-hand");
     const lifetime = new AbortController();
     const { signal } = lifetime;
-    let context, sample, strikeOffset;
+    let context, sample, strikeOffset, masterGain, stopVolume;
     let visible = false;
 
     async function enable() {
@@ -16,6 +17,9 @@ function bindTick(host, chimeUrl) {
                 return;
             }
             context = new AudioContext();
+            masterGain = context.createGain();
+            masterGain.connect(context.destination);
+            stopVolume = observeGameVolume(volume => { masterGain.gain.value = volume; });
             // Take just the hammer attack from the playmat's SageNet chime.
             const response = await fetch(chimeUrl, { signal });
             if (!response.ok || signal.aborted) return;
@@ -47,7 +51,7 @@ function bindTick(host, chimeUrl) {
         gain.gain.setValueAtTime(0, now);
         gain.gain.linearRampToValueAtTime(0.11, now + 0.002);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
-        source.connect(gain).connect(context.destination);
+        source.connect(gain).connect(masterGain);
         source.start(now, strikeOffset);
         source.stop(now + 0.025);
     }, { signal });
@@ -55,6 +59,7 @@ function bindTick(host, chimeUrl) {
     return () => {
         lifetime.abort();
         observer.disconnect();
+        stopVolume?.();
         context?.close().catch(() => {});
     };
 }
@@ -63,10 +68,10 @@ export function mount(host, preview, chimeUrl) {
     const hit = host.querySelector(".clock-hit");
     const pauseLabel = hit.getAttribute("aria-label");
     const chime = chimeUrl ? new Audio() : null;
+    const stopVolume = chime ? bindGameSound(chime, 0.55) : null;
     if (chime) {
         chime.preload = "none";
         chime.src = chimeUrl;
-        chime.volume = 0.55;
     }
     let minutesRewound = 0;
 
@@ -90,6 +95,7 @@ export function mount(host, preview, chimeUrl) {
     return { destroy() {
         unbind();
         stopTick();
+        stopVolume?.();
         if (chime) {
             chime.pause();
             chime.removeAttribute("src");

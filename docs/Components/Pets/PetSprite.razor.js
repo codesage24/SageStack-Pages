@@ -1,3 +1,5 @@
+import { bindGameSound } from "../../js/gameAudio.js";
+
 class PetAnimationSound extends HTMLElement {
     connectedCallback() {
         this.sprite = this.parentElement;
@@ -13,7 +15,10 @@ class PetAnimationSound extends HTMLElement {
             return;
         }
         if (document.hidden) return;
-        this.audio ??= new Audio(this.dataset.src);
+        if (!this.audio) {
+            this.audio = new Audio(this.dataset.src);
+            this.stopVolume = bindGameSound(this.audio);
+        }
         this.audio.currentTime = 0;
         this.audio.play().catch(() => {
             // The visual greeting also works when the browser blocks audio or the file is unavailable.
@@ -24,6 +29,8 @@ class PetAnimationSound extends HTMLElement {
         this.sprite.removeEventListener("animationstart", this);
         this.sprite.removeEventListener("animationcancel", this);
         if (this.audio) {
+            this.stopVolume();
+            this.stopVolume = null;
             this.audio.pause();
             this.audio.removeAttribute("src");
             this.audio.load();

@@ -1,3 +1,5 @@
+import { bindGameVolumeControls } from "../../js/gameAudio.js";
+
 const targetingTables = new WeakMap();
 
 function targetingFor(table) {
@@ -92,22 +94,21 @@ async function waitForOpeningArt(root, fields, petImages, progress, signal) {
         images.set(url, image);
     }
     const bar = progress.querySelector("progress");
-    const count = progress.querySelector("span");
+    const progressText = progress.querySelector("span");
     const total = images.size;
-    let loaded = 0, failed = 0;
-    bar.max = Math.max(1, total);
+    let settled = 0;
     function showProgress() {
-        const label = `${loaded} of ${total} images loaded` + (failed ? ` · ${failed} unavailable` : "");
-        bar.value = loaded;
+        const percent = total ? Math.floor(settled * 100 / total) : 100;
+        const label = `${percent}%`;
+        bar.value = percent;
         bar.setAttribute("aria-valuetext", label);
-        count.textContent = label;
+        progressText.textContent = label;
     }
     showProgress();
-    const decoded = Promise.all(Array.from(images.values(), async image => {
-        try { await image.decode(); loaded++; }
-        catch { failed++; }
+    const decoded = Promise.allSettled(Array.from(images.values(), image => image.decode().finally(() => {
+        settled++;
         if (!signal.aborted) { showProgress(); }
-    }));
+    })));
     await new Promise(resolve => {
         function finish() {
             signal.removeEventListener("abort", finish);
@@ -131,9 +132,7 @@ export function connectTable(table, receiver) {
     const openingArt = new AbortController();
     listenForPassTurn(table, root, targeting.fields, shortcuts.signal);
     const settings = root.querySelector("#table-settings");
-    settings?.addEventListener("pointerleave", event => {
-        if (event.pointerType === "mouse") { settings.hidePopover(); }
-    }, { signal: shortcuts.signal });
+    bindGameVolumeControls(settings, shortcuts.signal);
     let view, seat;
     return {
         waitForOpeningArt: (petImages, progress) => waitForOpeningArt(root, targeting.fields, petImages, progress, openingArt.signal),
