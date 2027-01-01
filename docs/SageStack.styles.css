@@ -2635,6 +2635,27 @@ output[b-0nm83wqdqi] { min-width: 2ch; text-align: center; font-weight: 700; }
     color: var(--ink);
 }
 .table-loading img[b-qalsnma0s6] { animation: table-pulse-b-qalsnma0s6 1.3s ease-in-out infinite alternate; }
+.table-art-progress[b-qalsnma0s6] {
+    display: grid;
+    gap: .35rem;
+    width: min(18rem, 80vw);
+    margin-bottom: 1rem;
+    text-align: center;
+    font-size: .875rem;
+    font-variant-numeric: tabular-nums;
+}
+.table-art-progress progress[b-qalsnma0s6] { width: 100%; accent-color: var(--violet); }
+.table-art-progress span:empty[b-qalsnma0s6] { display: none; }
+.table-loading button[b-qalsnma0s6] {
+    padding: .35rem .65rem;
+    border: 1px solid var(--field-line);
+    border-radius: .4rem;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+.table-loading button:is(:hover, :focus-visible)[b-qalsnma0s6] { border-color: var(--violet); }
 @keyframes table-pulse-b-qalsnma0s6 { to { opacity: .55; transform: translateY(-.25rem); } }
 @media (prefers-reduced-motion: reduce) {
     .table-loading img[b-qalsnma0s6] { animation: none; }

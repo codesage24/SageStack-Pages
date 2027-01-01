@@ -66,6 +66,61 @@ function listenForPassTurn(table, root, fields, signal) {
     }, { signal });
 }
 
+async function waitForOpeningArt(root, fields, petImages, progress, signal) {
+    if (signal.aborted) { return; }
+    const images = new Map();
+    // Use the images requested by the renderer, which already applies card visibility rules.
+    for (const field of fields) {
+        for (const image of field.images.values()) { images.set(image.src, image); }
+    }
+    for (const image of root.querySelectorAll("img[src]")) {
+        images.set(image.currentSrc || image.src, image);
+    }
+    const sources = [
+        ...Array.from(root.querySelectorAll("svg image[href]"), image => image.getAttribute("href")),
+        ...Array.from(root.querySelectorAll("[data-opening-art]"), surface => surface.dataset.openingArt),
+        ...petImages
+    ];
+    for (const source of sources) {
+        if (!source) { continue; }
+        let url;
+        try { url = new URL(source, root.baseURI).href; }
+        catch { continue; }
+        if (images.has(url)) { continue; }
+        const image = new Image();
+        image.src = url;
+        images.set(url, image);
+    }
+    const bar = progress.querySelector("progress");
+    const count = progress.querySelector("span");
+    const total = images.size;
+    let loaded = 0, failed = 0;
+    bar.max = Math.max(1, total);
+    function showProgress() {
+        const label = `${loaded} of ${total} images loaded` + (failed ? ` · ${failed} unavailable` : "");
+        bar.value = loaded;
+        bar.setAttribute("aria-valuetext", label);
+        count.textContent = label;
+    }
+    showProgress();
+    const decoded = Promise.all(Array.from(images.values(), async image => {
+        try { await image.decode(); loaded++; }
+        catch { failed++; }
+        if (!signal.aborted) { showProgress(); }
+    }));
+    await new Promise(resolve => {
+        function finish() {
+            signal.removeEventListener("abort", finish);
+            resolve();
+        }
+        signal.addEventListener("abort", finish, { once: true });
+        decoded.then(() => {
+            // Allow the field's batched image render and the subsequent Konva draw to paint.
+            if (!signal.aborted) { requestAnimationFrame(() => requestAnimationFrame(finish)); }
+        });
+    });
+}
+
 // The aiming session belongs to the table, so replacing a visible Konva field keeps its source.
 export function connectTable(table, receiver) {
     const targeting = targetingFor(table);
@@ -73,6 +128,7 @@ export function connectTable(table, receiver) {
     const root = table.closest(".game-table");
     let entrances, loadingEntrances;
     const shortcuts = new AbortController();
+    const openingArt = new AbortController();
     listenForPassTurn(table, root, targeting.fields, shortcuts.signal);
     const settings = root.querySelector("#table-settings");
     settings?.addEventListener("pointerleave", event => {
@@ -80,6 +136,8 @@ export function connectTable(table, receiver) {
     }, { signal: shortcuts.signal });
     let view, seat;
     return {
+        waitForOpeningArt: (petImages, progress) => waitForOpeningArt(root, targeting.fields, petImages, progress, openingArt.signal),
+        skipOpeningArt: () => openingArt.abort(),
         async playEntrances(arrivals) {
             try {
                 loadingEntrances ??= import("../../battlefield-entrances/table.js");
@@ -126,6 +184,7 @@ export function connectTable(table, receiver) {
             targeting.refresh();
         },
         dispose() {
+            openingArt.abort();
             shortcuts.abort();
             entrances?.dispose();
             targeting.dispose();
@@ -134,9 +193,9 @@ export function connectTable(table, receiver) {
     };
 }
 
-export function registerTargetField(seat, stage, layer, permanents, playSpotlight, entranceTransform) {
+export function registerTargetField(seat, stage, layer, permanents, playSpotlight, entranceTransform, images) {
     const targeting = targetingFor(seat.closest(".player-zones"));
-    const field = { seat, stage, layer, permanents, playSpotlight, entranceTransform };
+    const field = { seat, stage, layer, permanents, playSpotlight, entranceTransform, images };
     targeting.fields.add(field);
     layer.on("draw.targeting", targeting.refresh);
     targeting.refresh();

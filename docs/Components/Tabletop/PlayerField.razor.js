@@ -245,7 +245,8 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
         return [w / 150, 0, 0, h / 210, board.x + w / 2 + x * Math.max(0, board.width - w),
             board.y + h / 2 + y * Math.max(0, board.height - h)];
     }
-    const targeting = registerTargetField(seat, stage, layer, permanents, playSpotlight, entranceTransform);
+    const images = new Map();
+    const targeting = registerTargetField(seat, stage, layer, permanents, playSpotlight, entranceTransform, images);
     let highlightedSeat;
     function clearTransferPreview() {
         highlightedSeat?.classList.remove("control-drop-target");
@@ -260,7 +261,6 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
             hit.closest("button, .life-tracker, .table-context-menu")) { return null; }
         return battlefieldTargets.get(target)?.(point.clientX, point.clientY);
     }
-    const images = new Map();
     const cardThumbnails = new WeakMap();
     let imageRenderFrame = null;
     const iconUrls = new Map(counterTypes.filter(isIconCounter)
