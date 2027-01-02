@@ -3689,9 +3689,9 @@ footer[b-gp4n9zhi6q] { border-top: 1px solid var(--line); padding-top: .75rem; }
 .token img[b-gp4n9zhi6q] { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .add[b-gp4n9zhi6q] {
     position: absolute; inset: 0; margin: auto;
-    display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+    display: block; width: 2.75rem; height: 2.75rem;
     border-radius: 50%; background: var(--violet); color: var(--on-accent);
-    box-shadow: 0 .2rem .65rem #120c2080; font-size: 2rem; font-weight: 700; line-height: 1; opacity: 0;
+    box-shadow: 0 .2rem .65rem #120c2080; opacity: 0;
 }
 .token:enabled:is(:hover, :focus-visible)[b-gp4n9zhi6q] { border-color: var(--violet); }
 .token:enabled:is(:hover, :focus-visible) .add[b-gp4n9zhi6q] { opacity: 1; }
