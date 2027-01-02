@@ -1140,8 +1140,9 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                         }
                     });
                 }
+                const showTokenBanner = onBoard && card.isToken && !card.printing?.isReferenceCard;
                 group.add(new K.Rect({ width: w, height: h, cornerRadius: 5, fill: "#292035", stroke: "#c7b0e7",
-                    strokeWidth: 1, strokeEnabled: !(onBoard && card.isToken) }));
+                    strokeWidth: 1, strokeEnabled: !showTokenBanner }));
                 const face = card.flipped ? card.backImage : card.image;
                 const url = card.faceDown ? back : face || (!card.name && back);
                 const art = url && image(url);
@@ -1149,7 +1150,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     if (card.faceDown || (!face && !card.name)) { group.setAttr("backEffect", state.backEffect); }
                     if (!card.faceDown && face && (own || teammate || !inHand || card.handRevealed)) {
                         group.setAttr("previewUrl", face);
-                        group.setAttr("isToken", onBoard && card.isToken);
+                        group.setAttr("isToken", showTokenBanner);
                     }
                     group.add(new K.Image({ image: tabletopImage(art, w, h), width: w, height: h, cornerRadius: 4, listening: false }));
                 } else {
@@ -1160,7 +1161,7 @@ export function create(host, receiver, cardMenu, cardPreview, counterTypes) {
                     group.add(new K.Rect({ x: 1, y: 1, width: w - 2, height: h - 2, cornerRadius: 4,
                         stroke: "#f4c65e", strokeWidth: 2, listening: false }));
                 }
-                if (onBoard && card.isToken) {
+                if (showTokenBanner) {
                     const banner = image("images/token-banner.svg");
                     if (banner) {
                         group.add(new K.Image({ image: banner, width: w, height: h, listening: false }));
